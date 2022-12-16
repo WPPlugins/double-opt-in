@@ -231,7 +231,7 @@ namespace forge12\contactform7\CF7DoubleOptIn {
         {
             $post_id = isset($_POST['form_id']) ? absint(sanitize_text_field(wp_unslash($_POST['form_id']))) : 0; // phpcs:ignore WordPress.Security.NonceVerification
             if (!$post_id) {
-                return $form_parameter;
+                return;
             }
             $parameter = CF7DoubleOptIn::getInstance()->getParameter($post_id);
 
@@ -268,7 +268,6 @@ namespace forge12\contactform7\CF7DoubleOptIn {
             } else if (isset($_GET['optin'])) {
                 $OptIn = OptIn::get_by_hash(esc_sql($_GET['optin']));
             }
-            return $form_parameter;
         }
     }
 }

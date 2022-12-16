@@ -81,7 +81,7 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 
             $settings = CF7DoubleOptIn::getInstance()->getSettings();
 
-            echo Messages::getInstance()->getAll();
+            echo esc_html(Messages::getInstance()->getAll());
             ?>
             <div class="box">
                 <form action="" method="post">

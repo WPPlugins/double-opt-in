@@ -2,9 +2,9 @@
 Contributors: forge12
 Tags: Contact Form 7, Double OptIn
 Requires at least:
-Tested up to: 6.3.1
+Tested up to: 6.1
 Requires PHP: >=7.0
-Stable tag: 2.15
+Stable tag: 2.11
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -225,10 +225,3 @@ If you have any further questions do not hesitate to ask.
 
 = 2.11 =
 * Fix: Problem fixed causing Avada Opt-Ins not submitting the Forms.
-
-= 2.12 =
-* Fix: Problem fixed resetting the database.
-* Fix: Problem fixed deleting opt ins.
-
-= 2.13 =
-* Fix: Fixed a problem causing avada forms to stop working.

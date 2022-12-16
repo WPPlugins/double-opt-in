@@ -59,9 +59,6 @@ namespace forge12\contactform7\CF7DoubleOptIn {
             <h2>
                 <?php _e('Database', 'double-opt-in'); ?>
             </h2>
-            <?php
-            wp_nonce_field('doi_settings_action', 'doi_settings_nonce');
-            ?>
 
             <div class="option">
                 <div class="label">
