@@ -2,9 +2,9 @@
 Contributors: forge12
 Tags: Contact Form 7, Double OptIn
 Requires at least:
-Tested up to: 6.1
+Tested up to: 6.3.1
 Requires PHP: >=7.0
-Stable tag: 2.13
+Stable tag: 2.15
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
