@@ -1,274 +1,248 @@
 <?php
 
 namespace forge12\contactform7\CF7DoubleOptIn {
-    if (!defined('ABSPATH')) {
-        exit;
-    }
+	if ( ! defined( 'ABSPATH' ) ) {
+		exit;
+	}
 
-    /**
-     * Class Frontend
-     * Responsible to handle the frontend of the Double OptIn
-     *
-     * @package forge12\contactform7\CF7DoubleOptIn
-     */
-    class AvadaFrontend
-    {
-        /**
-         * Admin constructor.
-         */
-        public function __construct()
-        {
-            add_action('init', array($this, 'validateOptIn'));
+	/**
+	 * Class Frontend
+	 * Responsible to handle the frontend of the Double OptIn
+	 *
+	 * @package forge12\contactform7\CF7DoubleOptIn
+	 */
+	class AvadaFrontend extends OptInFrontend {
+		/**
+		 * Admin constructor.
+		 */
+		public function __construct() {
+			parent::__construct( 'avada' );
 
-            if(!isset($_GET['optin'])) {
-                add_filter('fusion_form_send_mail_args', array($this, 'onSubmit'), 10, 3);
-            }
-        }
+			if ( ! isset( $_GET['optin'] ) ) {
+				add_filter( 'fusion_form_send_mail_args', array( $this, 'onSubmit' ), 10, 3 );
+			}
+		}
 
-        /**
-         * Store the optin value for the given object by the hash value
-         *
-         * @param $hash
-         * @param $value
-         *
-         * @return int The number of rows changed.
-         */
-        private function updateOptInByHash($hash, $value)
-        {
-            $OptIn = OptIn::get_by_hash($hash);
-            if ($OptIn->is_confirmed()) {
-                do_action('f12_cf7_doubleoptin_already_confirmed', $hash, $OptIn);
-                return 0;
-            }
+		/**
+		 * Send the default email for the given OptIn. (Original Mail after Opt-In Confirmation)
+		 *
+		 * @param OptIn $OptIn The OptIn object containing the email content and form ID.
+		 *
+		 * @return void
+		 */
+		public function sendDefaultMail( OptIn $OptIn ): void {
+			/**
+			 * Get the Form Data
+			 */
+			$formData = maybe_unserialize( $OptIn->get_content() );
 
-            do_action('f12_cf7_doubleoptin_before_confirm', $hash, $OptIn);
+			/**
+			 * Sanitize the data
+			 */
+			$formData = SanitizeHelper::sanitize_array( $formData );
 
-            $OptIn->set_doubleoptin($value);
-            $OptIn->set_updatetime(time());
-            $OptIn->set_ipaddr_confirmation(CF7DoubleOptIn::getInstance()->getIPAdress());
+			/**
+			 * check if the formdata is available
+			 */
+			if ( ! isset( $formData['data'] ) ) {
+				return;
+			}
 
-            $result = $OptIn->save();
-            if ($result) {
-                do_action('f12_cf7_doubleoptin_after_confirm', $hash, $OptIn);
-            }
+			/**
+			 * Transform the Data to a key=>value string.
+			 *
+			 * @example
+			 *         $data = ['e-mail' => 'info@forge12.com', 'subject' => 'Betreff']
+			 *         to
+			 *         $output = e-mail=info@forge12.com&subject=Betreff
+			 */
+			$data           = $formData['data'];
+			$formDataString = [];
+			foreach ( $data as $key => $value ) {
+				$formDataString[] = $key . '=' . $value;
+			}
+			$formDataString = implode( "&", $formDataString );
 
-            return $result;
-        }
+			/**
+			 * Reformat them to work with avada submit
+			 */
+			$_POST = array(
+				'formData'           => $formDataString,
+				'field_labels'       => json_encode( $formData['field_labels'] ),
+				'field_types'        => json_encode( $formData['field_types'] ),
+				'hidden_field_names' => json_encode( $formData['hidden_field_names'] )
+			);
 
-        /**
-         * Add Stylesheets
-         */
-        public function validateOptIn()
-        {
+			$_POST['form_id'] = $OptIn->get_cf_form_id();
 
-            if (!isset($_GET['optin'])) {
-                return;
-            }
+			/**
+			 * Load the Avada Form Submit Object
+			 */
+			require_once( 'AvadaFormSubmit.class.php' );
 
-            $hash = sanitize_text_field($_GET['optin']);
+			$AvadaFormSubmit = new AvadaFormSubmit();
 
-            $OptIn = OptIn::get_by_hash($hash);
+			/**
+			 * Submit the form
+			 */
+			$AvadaFormSubmit->submit( $OptIn->get_cf_form_id(), [] );
+		}
 
-            if (null != $OptIn) {
-                if ($OptIn->isType('avada')) {
-                    if($this->updateOptInByHash($hash, 1) > 0) {
-                        // Setup the contact form 7 which will fire the form send after loading the page)
-                        $formData = maybe_unserialize($OptIn->get_content());
+		/**
+		 * On Form Submit add the double optin if enabled
+		 *
+		 * @param array $parameter
+		 * @param int   $post_id
+		 * @param array $data
+		 */
+		public function onSubmit( $form_parameter, $submission_id, $form_data ) {
+			$post_id = isset( $_POST['form_id'] ) ? absint( sanitize_text_field( wp_unslash( $_POST['form_id'] ) ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification
 
-                        if (!isset($formData['fields']) || !isset($formData['sendmail_args'])) {
-                            return;
-                        }
+			if ( ! $post_id ) {
+				return $form_parameter;
+			}
 
-                        $formData = CF7DoubleOptIn::getInstance()->sanitize_array($formData);
+			$parameter = CF7DoubleOptIn::getInstance()->getParameter( $post_id );
 
-                        $_POST = array('formData' => implode('&', $formData['fields']));
-                        $_POST['field_labels'] = '';
-                        $_POST['form_id'] = $OptIn->get_cf_form_id();
-                        $_POST['hidden_field_names'] = '';
+			if ( $this->isOptinEnabled( $post_id ) ) {
 
-                        require_once('AvadaFormSubmit.class.php');
-                        $AvadaFormSubmit = new AvadaFormSubmit();
-                        $AvadaFormSubmit->submit($OptIn->get_cf_form_id(), $formData['sendmail_args']);
-                    }
-                }
-            }
-        }
+				// Get the Post Object
+				$form = get_post( $post_id );
 
-        /**
-         * Add the double opt in link to the body
-         *
-         * @param string $body
-         * @param OptIn $OptIn
-         * @param int $page - The Page ID
-         *
-         * @return string
-         */
-        private function addDoubleOptInLink($body, $OptIn)
-        {
-            $link = $OptIn->get_link_optin();
+				if ( ! $form ) {
+					return $form_parameter;
+				}
 
-            return str_replace('[doubleoptinlink]', $link, $body);
-        }
+				$form_data['form_parameter'] = $form_parameter;
 
-        /**
-         * Add additional placeholder like time, date, subject
-         * @param $form \WPCF7_ContactForm
-         * @param $submission \WPCF7_Submission
-         * @param $body
-         * @param $OptIn
-         * @param $parameter
-         */
-        private function addAdditionalPlaceholder($form_data, $body, $OptIn, $parameter)
-        {
-            # set the default timezone
-            date_default_timezone_set(get_option('timezone_string'));
-            $placeholder = array(
-                'doubleoptin_form_url' => $form_data['submission']['source_url]'],
-                'doubleoptin_form_subject' => $parameter['subject'],
-                'doubleoptin_form_date' => date(get_option('date_format')),
-                'doubleoptin_form_time' => date(get_option('time_format')),
-                'doubleoptin_form_email' => get_option('admin_email')
-            );
+				// Get the OptIn Object
+				$OptIn = $this->maybeCreateOptIn( $post_id, do_shortcode( $form->post_content ), $form_data, $form_parameter['attachments'] );
 
-            foreach ($placeholder as $key => $value) {
-                $body = str_replace('[' . $key . ']', $value, $body);
-            }
-            return $body;
-        }
+				/**
+				 * Skip if OptIn not created
+				 */
+				if ( ! $OptIn ) {
+					return $form_parameter;
+				}
 
-        /**
-         * Add formular informaition to the database
-         *
-         * @param \WPCF7_ContactForm
-         * @param array
-         *
-         * @return OptIn|null
-         */
-        private function addRequest($post_id, $parameter, $sendmail_args, $files = array())
-        {
-            global $wpdb;
+				// Add the Form URL
+				$parameter['formUrl'] = $form_data['submission']['source_url'];
 
-            if (null == $wpdb) {
-                return 0;
-            }
+				// Get the Body content
+				$body = $parameter['body'];
 
-            $copiedFiles = array();
+				// Replace the Placeholders within the body content.
+				$body = $this->addPlaceholders( $body, $OptIn, $parameter );
 
-            if (!empty($files)) {
-                foreach ($files as $key => $subfiles) {
-                    foreach ($subfiles as $file) {
-                        $newFile = explode('/', $file);
-                        $name = $newFile[count($newFile) - 1];
-                        $name = time() . '_' . $name;
-                        $newFile[count($newFile) - 1] = $name;
-                        $newFile = implode("/", $newFile);
+				/**
+				 * Body
+				 *
+				 * Filters the Body of the OptIn Mail. Allows developers to adjust the content
+				 * before transmission.
+				 *
+				 * @param string $body The content of the OptIn Mail.
+				 *
+				 * @since 2.3.3
+				 */
+				$body = apply_filters( 'f12_cf7_doubleoptin_body', $body );
 
-                        if (copy($file, $newFile)) {
-                            $copiedFiles[] = $newFile;
-                        }
-                    }
-                }
-            }
+				/**
+				 * Set the OptIn Mail Content to the OptIn Object.
+				 */
+				$OptIn->set_mail_optin( $body );
+				$OptIn->save();
 
-            $parameter = \apply_filters('f12_cf7_doubleoptin_add_request_parameter', $parameter);
+				/**
+				 * Recipient
+				 */
+				$headers = 'MIME-Version: 1.0' . "\r\n";
+				$headers .= 'Content-type: text/html; charset=UTF8' . "\r\n";
 
-            $formParameter = CF7DoubleOptIn::getInstance()->getParameter($post_id);
+				/**
+				 * OptIn Mail Arguments
+				 *
+				 * Filters the Arguments for the OptIn Mail. This hook allows developers
+				 * to add additional content to the Mail.
+				 *
+				 * @formatter:off
+	             *
+	             * @param $args {
+	             *      @type string    $subject            The Subject of the OptIn Mail
+	             *      @type string    $body               The Body of the OptIn Mail,
+	             *      @type string    $sender             The Sender of the OptIn Mail
+	             *      @type string    $recipient          The recipient of the OptIn Mail
+	             *      @type bool      $use_html           Enable/Disable HTML for the OptIn Mail. Default: true
+	             *      @type string    $additional_headers Additional Header Information for the Mail.
+	             * }
+	             *
+	             * @formatter:on
+				 *
+				 * @since    2.3.3
+				 */
+				$args = apply_filters( 'f12-cf7-doubleoptin-cf7-args', [
+					'subject'            => $parameter['subject'],
+					'body'               => $body,
+					'sender'             => $parameter['sender'],
+					'sender_name'        => $parameter['sender_name'],
+					'recipient'          => $form_data['data'][ $parameter['recipient'] ],
+					'use_html'           => true,
+					'additional_headers' => $headers
+				] );
 
-            $form = get_post($post_id);
+				/*
+				 * Adjust the header
+				 */
+				$args['additional_headers'] .= sprintf( 'From: %s <%s>' . "\r\n", $args['sender_name'], $args['sender'] );
 
-            $data = array(
-                'cf_form_id' => $post_id,
-                'doubleoptin' => 0,
-                'createtime' => time(),
-                'content' => maybe_serialize(array('fields' => $parameter, 'sendmail_args' => $sendmail_args)),
-                'files' => maybe_serialize($copiedFiles),
-                'ipaddr_register' => CF7DoubleOptIn::getInstance()->getIPAdress(),
-                'category' => (int)$formParameter['category'],
-                'form' => do_shortcode($form->post_content),
-                'email' => $parameter[$formParameter['recipient']],
-            );
+				$args['additional_headers'] .= 'From: ' . $args['sender'] . "\r\n";
 
-            $OptIn = new OptIn($data);
-            if ($OptIn->save()) {
-                return $OptIn;
-            }
-            return null;
-        }
+				\wp_mail(
+					$args['recipient'],
+					$args['subject'],
+					$args['body'],
+					$args['additional_headers']
+				);
 
-        /**
-         * Validate if the optin is enabled.
-         */
-        private function isOptinEnabled($post_id)
-        {
-            // Disable optin sending if the optin flag is set.
-            if (isset($_GET['optin'])) {
-                return false;
-            }
+				/**
+				 * Action after the OptIn Mail has been sent.
+				 *
+				 * Allows other developers to do additional tasks after the OptIn Mail has been submitted.
+				 *
+				 * @formatter:off
+	             *
+	             * @param \WPCF7_ContactForm $form      The Contact Form 7 Form Object
+	             * @param int                $formId    The Post ID of the CF7 Form.
+	             *
+	             * @formatter:on
+				 *
+				 * @since    2.3.3
+				 */
+				do_action( 'f12_cf7_doubleoptin_sent', $form, $post_id );
 
-            $parameter = CF7DoubleOptIn::getInstance()->getParameter($post_id);
+				/**
+				 * Die after sending the form
+				 */
+				die( wp_json_encode( [ 'status' => 'success', 'info' => 'opt-in send' ] ) );
+			}
 
-            if ((int)$parameter['enable'] != 1) {
-                return false;
-            }
+			return $form_parameter;
+		}
 
-            return true;
-        }
+		/**
+		 * Retrieves the recipient value from the given parameters.
+		 *
+		 * @param string $recipient     The recipient parameter.
+		 * @param array  $formParameter The form parameters.
+		 * @param array  $postParameter The post parameters.
+		 *
+		 * @return string The recipient value if it exists in the post parameters, or an empty string if it doesn't.
+		 */
+		public function getRecipient( string $recipient, array $formParameter, array $postParameter ): string {
+			if ( ! isset( $postParameter['data'][ $formParameter['recipient'] ] ) ) {
+				return '';
+			}
 
-        private function get_results_from_message($type, $info){
-            return [
-                'status' => $type,
-                'info'   => $info,
-            ];
-        }
-
-        /**
-         * On Form Submit add the double optin if enabled
-         * @param array $parameter
-         * @param int $post_id
-         * @param array $data
-         */
-        public function onSubmit($form_parameter, $submission_id, $form_data)
-        {
-            $post_id = isset($_POST['form_id']) ? absint(sanitize_text_field(wp_unslash($_POST['form_id']))) : 0; // phpcs:ignore WordPress.Security.NonceVerification
-            if (!$post_id) {
-                return $form_parameter;
-            }
-            $parameter = CF7DoubleOptIn::getInstance()->getParameter($post_id);
-
-            if ($this->isOptinEnabled($post_id)) {
-
-                // Remove Contact Form 7 DB hook to ensure the optin mail is not saved
-                $OptIn = $this->addRequest($post_id, $form_data['data'], $form_parameter, $form_parameter['attachments']);
-                $body = $this->addDoubleOptInLink($parameter['body'], $OptIn);
-                $body = $this->addAdditionalPlaceholder($form_data, $body, $OptIn, $parameter);
-
-                // Update the opt in after setting the opt-in content.
-                $OptIn->set_mail_optin($body);
-                $OptIn->save();
-
-                // Prepare the Opt-In Mail
-                $headers = 'MIME-Version: 1.0' . "\r\n";
-                $headers .= 'Content-type: text/html; charset=UTF8' . "\r\n";
-                $headers .= 'From: ' . $parameter['sender'] . "\r\n";
-
-//                $recipient = $parameter[$formParameter['recipient']];
-
-                \wp_mail(
-                    $form_data['data'][$parameter['recipient']],
-                    $parameter['subject'],
-                    $body,
-                    $headers
-                );
-
-                do_action('f12_cf7_doubleoptin_sent', $form_data, $post_id);
-
-                die( wp_json_encode( $this->get_results_from_message( 'success', 'opt-in send' ) ) );
-
-                //$abort = true;
-            } else if (isset($_GET['optin'])) {
-                $OptIn = OptIn::get_by_hash(esc_sql($_GET['optin']));
-            }
-            return $form_parameter;
-        }
-    }
+			return $postParameter['data'][ $formParameter['recipient'] ];
+		}
+	}
 }

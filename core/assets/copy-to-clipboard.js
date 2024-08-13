@@ -20,6 +20,7 @@
      */
     $(document).on('click','.copy-to-clipboard-wrapper .copy-icon', function(){
         var copyText = $(this).parent().find('.copy-to-clipboard').html();
+        copyText = copyText.trim();
         navigator.clipboard.writeText(copyText);
 
         $(this).removeClass('dashicons-admin-page').addClass('dashicons-yes');

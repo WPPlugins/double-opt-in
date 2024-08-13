@@ -59,12 +59,14 @@ namespace forge12\contactform7\CF7DoubleOptIn {
         /**
          * Clear all unconfirmed database entries if the period selected
          * is reached.
+         *
+         * Use force to delete confirmed opt-ins in the database settings.
          */
-        public function removeUnconfirmedOptins()
+        public function removeUnconfirmedOptins($force = false)
         {
             $Settings = CF7DoubleOptIn::getInstance()->getSettings();
 
-            if ($Settings['delete_unconfirmed'] == 0 || !is_numeric($Settings['delete_unconfirmed'])) {
+            if (($Settings['delete_unconfirmed'] == 0 || !is_numeric($Settings['delete_unconfirmed'])) && !$force) {
                 return;
             }
 
@@ -78,12 +80,14 @@ namespace forge12\contactform7\CF7DoubleOptIn {
         /**
          * Clear all confimred database entries if the period selected
          * is reached.
+         *
+         * Use force to delete confirmed opt-ins in the database settings.
          */
-        public function removeConfirmedOptins()
+        public function removeConfirmedOptins($force = false)
         {
             $Settings = CF7DoubleOptIn::getInstance()->getSettings();
 
-            if ($Settings['delete'] == 0 || !is_numeric($Settings['delete'])) {
+            if (($Settings['delete'] == 0 || !is_numeric($Settings['delete'])) && !$force) {
                 return;
             }
 

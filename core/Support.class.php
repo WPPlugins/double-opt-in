@@ -36,7 +36,7 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 
         public function addLink(){
             ?>
-            <noscript><!-- Double Opt-in Powered By Forge12 Interactive --><a title="WordPress Agentur" href="https://www.forge12.com/">Double Opt-in by Forge12</a></noscript>
+            <!-- Double Opt-in Powered By Forge12 Interactive --><a title="WordPress Double-Opt-In" href="https://www.forge12.com/product/contact-form-7-double-opt-in/">WordPress Double Opt-in by Forge12</a>
             <?php
         }
     }

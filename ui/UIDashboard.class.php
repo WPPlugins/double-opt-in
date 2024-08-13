@@ -12,9 +12,17 @@ namespace forge12\contactform7\CF7DoubleOptIn {
      */
     class UIDashboard extends UIPage
     {
-        public function __construct($domain)
+	    /**
+	     * Constructor for the class.
+	     *
+	     * @param TemplateHandler $templateHandler The template handler object.
+	     * @param string          $domain          The text domain for translations.
+	     *
+	     * @return void
+	     */
+	    public function __construct(TemplateHandler $templateHandler, string $domain)
         {
-            parent::__construct($domain, 'f12-cf7-doubleoptin', 'Dashboard', 0);
+            parent::__construct($templateHandler, $domain, 'f12-cf7-doubleoptin', __('Dashboard','double-opt-in'), 0);
 
         }
 
@@ -102,7 +110,7 @@ namespace forge12\contactform7\CF7DoubleOptIn {
             <h1><?php _e('Latest Opt-ins', 'double-opt-in'); ?></h1>
             <?php
 
-            CF7DoubleOptIn::getInstance()->renderTemplate('list-optins', array(
+            $this->TemplateHandler->renderTemplate('list-optins', array(
                 'domain' => $this->domain,
                 'listOfOptIns' => $listOfOptIns,
                 'numberOfPages' => $numberOfPages,
