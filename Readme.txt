@@ -4,7 +4,7 @@ Tags: Contact Form 7, Double OptIn
 Requires at least:
 Tested up to: 6.6.1
 Requires PHP: >=7.0
-Stable tag: 3.0.0
+Stable tag: 3.0.1
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -285,3 +285,6 @@ If you have any further questions, do not hesitate to ask.
 * Fixed: Fixed missing language strings
 * Improved: Updated documentation
 * Fixed: Deleting the Plugin now also deletes all related tables
+
+= 3.0.1 =
+* Fixed: Fixed a bug causing an issue where the necessary columns for the database are not created updating to version 3.

@@ -20,9 +20,14 @@ function onUpdate() {
 	// this will add categories to already existing plugins
 	if ( version_compare( get_site_option( FORGE12_OPTIN_SLUG . '_version' ), '2.0' ) < 0 ) {
 		createTableOptin();
-		createTableOptOut();
 
 		update_option( FORGE12_OPTIN_SLUG . '_version', '2.0' );
+	}
+
+	if ( version_compare( get_site_option( FORGE12_OPTIN_SLUG . '_version' ), '3.0.1' ) < 0 ) {
+		createTableOptin();
+
+		update_option( FORGE12_OPTIN_SLUG . '_version', '3.0.1' );
 	}
 }
 

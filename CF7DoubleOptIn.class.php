@@ -15,7 +15,7 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 	 * Author: Forge12 Interactive GmbH
 	 * Author URI: https://www.forge12.com
 	 */
-	define( 'FORGE12_OPTIN_VERSION', '3.0.0' );
+	define( 'FORGE12_OPTIN_VERSION', '3.0.1' );
 	define( 'FORGE12_OPTIN_SLUG', 'f12-cf7-doubleoptin' );
 	define( 'FORGE12_OPTIN_BASENAME', plugin_basename( __FILE__ ) );
 
