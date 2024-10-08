@@ -21,6 +21,11 @@ class SanitizeHelper {
 
 		$sanitized_data = [];
 		foreach ( $data as $key => $value ) {
+			if(!apply_filters('f12_cf7_doubleoptin_do_sanitize_key_'.$key, true) || $key === 'body') {
+				$sanitized_data[$key] = $value;
+				continue;
+			}
+
 			if ( is_array( $value ) ) {
 				$sanitized_data[ sanitize_text_field( $key ) ] = self::sanitize_array( $value );
 			} else {

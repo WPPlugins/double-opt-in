@@ -23,8 +23,8 @@ function createTableOptIn() {
         id int(11) NOT NULL auto_increment, 
         cf_form_id int(11) NOT NULL, 
         doubleoptin int(2), 
-        content text, 
-        files text,
+        content LONGTEXT, 
+        files LONGTEXT,
         hash VARCHAR(255),
         ipaddr_register varchar(255) NOT NULL DEFAULT '',
         ipaddr_confirmation varchar(255) NOT NULL DEFAULT '',
@@ -34,8 +34,8 @@ function createTableOptIn() {
         optouttime varchar(255) DEFAULT '',
         category int(11),
         email varchar(255),
-        form text,
-        mail_optin text,
+        form LONGTEXT,
+        mail_optin LONGTEXT,
         PRIMARY KEY  (id)
         )";
 	dbDelta( $sql );

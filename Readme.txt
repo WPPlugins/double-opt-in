@@ -288,3 +288,8 @@ If you have any further questions, do not hesitate to ask.
 
 = 3.0.2 =
 * Fixed: Fixed a bug causing an issue where the necessary columns for the database are not created updating to version 3.
+
+= 3.0.3 =
+* Fixed: Changed Form and Content fields to LONGTEXT
+* Improved: Added the option to disable santization for fields using the filter: f12_cf7_doubleoptin_do_sanitize_key_{key}
+* Improved: Disabled the sanitization for the "body" field.

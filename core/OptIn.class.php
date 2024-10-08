@@ -464,6 +464,7 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 
 						return true;
 					}
+					return true;
 				}
 
 				// Check if this is the form widget
@@ -472,7 +473,6 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 					return true;
 				}
 			}
-
 			return false;
 		}
 
