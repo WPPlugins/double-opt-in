@@ -2,9 +2,9 @@
 Contributors: forge12
 Tags: Contact Form 7, Double OptIn
 Requires at least:
-Tested up to: 6.6.1
+Tested up to: 6.7
 Requires PHP: >=7.0
-Stable tag: 3.0.2
+Stable tag: 3.0.5
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -293,3 +293,10 @@ If you have any further questions, do not hesitate to ask.
 * Fixed: Changed Form and Content fields to LONGTEXT
 * Improved: Added the option to disable santization for fields using the filter: f12_cf7_doubleoptin_do_sanitize_key_{key}
 * Improved: Disabled the sanitization for the "body" field.
+
+= 3.0.4 =
+* Fixed: Fixed an issue causing checkboxes and radio boxes not rendered correct within email notifications.
+
+= 3.0.5 =
+* Fixed: Encoding issue on DOI Mail for Avada Forms
+* Fixed: _load_text_domain_just_in_time for WP 6.7

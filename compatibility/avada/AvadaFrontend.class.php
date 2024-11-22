@@ -59,6 +59,9 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 			$data           = $formData['data'];
 			$formDataString = [];
 			foreach ( $data as $key => $value ) {
+				if ( is_array( $value ) ) {
+					$value = implode( ',', $value );
+				}
 				$formDataString[] = $key . '=' . $value;
 			}
 			$formDataString = implode( "&", $formDataString );
@@ -155,8 +158,8 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 				/**
 				 * Recipient
 				 */
-				$headers = 'MIME-Version: 1.0' . "\r\n";
-				$headers .= 'Content-type: text/html; charset=UTF8' . "\r\n";
+				$headers = "MIME-Version: 1.0\r\n";
+				$headers .= "Content-type: text/html; charset=UTF-8\r\n";
 
 				/**
 				 * OptIn Mail Arguments
@@ -193,8 +196,6 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 				 * Adjust the header
 				 */
 				$args['additional_headers'] .= sprintf( 'From: %s <%s>' . "\r\n", $args['sender_name'], $args['sender'] );
-
-				$args['additional_headers'] .= 'From: ' . $args['sender'] . "\r\n";
 
 				\wp_mail(
 					$args['recipient'],
