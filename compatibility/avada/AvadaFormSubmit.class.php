@@ -1,7 +1,10 @@
 <?php
 
 namespace forge12\contactform7\CF7DoubleOptIn {
-    if (!defined('ABSPATH')) {
+
+	use Fusion_Builder_Form_Helper;
+
+	if (!defined('ABSPATH')) {
         exit;
     }
 
@@ -49,7 +52,25 @@ namespace forge12\contactform7\CF7DoubleOptIn {
                 // Checks nonce, recaptcha and similar. Dies if checks fail.
                 $data = $this->get_submit_data();
 
-                $sendmail = $this->submit_form_to_email($data);
+	            $form_meta = Fusion_Builder_Form_Helper::fusion_form_get_form_meta( $formID );
+
+				// The E-Mail Action is Deprecated.
+	            $actions = $form_meta['form_actions'];
+
+				if(!empty($actions)){
+					foreach ( $actions as $action ) {
+						if($action == 'email'){
+							$sendmail = $this->submit_form_to_email($data);
+
+							if ($sendmail) {
+								$fusion_forms = new \Fusion_Form_DB_Forms();
+								$fusion_forms->increment_submissions_count( $formID );
+							}
+						}
+					}
+				}
+
+	            $sendmail = $this->handle_form_notifications( $data, $formID );
 
                 if ($sendmail) {
                     $fusion_forms = new \Fusion_Form_DB_Forms();

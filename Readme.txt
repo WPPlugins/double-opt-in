@@ -4,7 +4,7 @@ Tags: Contact Form 7, Double OptIn
 Requires at least:
 Tested up to: 6.7
 Requires PHP: >=7.0
-Stable tag: 3.0.5
+Stable tag: 3.0.51
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -300,3 +300,6 @@ If you have any further questions, do not hesitate to ask.
 = 3.0.5 =
 * Fixed: Encoding issue on DOI Mail for Avada Forms
 * Fixed: _load_text_domain_just_in_time for WP 6.7
+
+= 3.0.51 =
+* New: Avada Opt-In now leverages the Notification System for handling emails. The "Send to Email" action remains supported.
