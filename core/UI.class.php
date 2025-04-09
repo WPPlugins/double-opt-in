@@ -123,8 +123,8 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 			add_action( 'f12_cf7_doubleoptin_ui_after_load_pages', array( $this, 'sortComponents' ), 999999999, 2 );
 
             add_action('init', function(){
-			// Called after all Pages have been initialized
-			do_action( 'f12_cf7_doubleoptin_ui_after_load_pages', $this, $this->slug );
+			    // Called after all Pages have been initialized
+			    do_action( 'f12_cf7_doubleoptin_ui_after_load_pages', $this, $this->slug );
             });
 
 			// Create the Submenus

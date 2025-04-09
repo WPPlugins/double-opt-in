@@ -2,9 +2,9 @@
 Contributors: forge12
 Tags: Contact Form 7, Double OptIn
 Requires at least:
-Tested up to: 6.7
+Tested up to: 6.8
 Requires PHP: >=7.0
-Stable tag: 3.0.51
+Stable tag: 3.0.60
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -303,3 +303,6 @@ If you have any further questions, do not hesitate to ask.
 
 = 3.0.51 =
 * New: Avada Opt-In now leverages the Notification System for handling emails. The "Send to Email" action remains supported.
+
+= 3.0.60 =
+* Fix: Fixed a bug causing the elementor to stop sending opt in mails.

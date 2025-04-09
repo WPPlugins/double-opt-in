@@ -11,11 +11,11 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 	 * Description: This plugin allows you to add a double OptIn System to your Contact Form 7 & Avada Forms.
 	 * Text Domain: double-opt-in
 	 * Domain Path: /languages
-	 * Version: 3.0.51
+	 * Version: 3.0.60
 	 * Author: Forge12 Interactive GmbH
 	 * Author URI: https://www.forge12.com
 	 */
-	define( 'FORGE12_OPTIN_VERSION', '3.0.51' );
+	define( 'FORGE12_OPTIN_VERSION', '3.0.60' );
 	define( 'FORGE12_OPTIN_SLUG', 'f12-cf7-doubleoptin' );
 	define( 'FORGE12_OPTIN_BASENAME', plugin_basename( __FILE__ ) );
 
@@ -23,6 +23,7 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 	/**
 	 * Dependencies
 	 */
+	require_once('core/Debug.php');
 	require_once( 'core/BaseController.class.php' );
 
 	require_once( 'OnActivation.php' );
@@ -254,6 +255,8 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 	}
 
 
-	CF7DoubleOptIn::getInstance();
+	add_action('plugins_loaded', function(){
+		CF7DoubleOptIn::getInstance();
+	});
 
 }
