@@ -4,7 +4,7 @@ Tags: Contact Form 7, Double OptIn
 Requires at least:
 Tested up to: 6.8
 Requires PHP: >=7.0
-Stable tag: 3.0.60
+Stable tag: 3.0.61
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -306,3 +306,6 @@ If you have any further questions, do not hesitate to ask.
 
 = 3.0.60 =
 * Fix: Fixed a bug causing the elementor to stop sending opt in mails.
+
+= 3.0.61 =
+* Improved: Updated the method for storing form data to prevent potential issues with sending the double opt-in message in certain hosting environments.

@@ -371,67 +371,94 @@ abstract class OptInFrontend {
 	 *
 	 * @return OptIn|null
 	 */
-	protected function maybeCreateOptIn( int $formId, string $formHtml, array $parameter, array $files = array() ): ?OptIn {
-		/**
-		 * Maybe copy the files to store them while waiting for the optin confirmation
-		 */
-		$files = $this->maybeStoreFiles( $files );
+    protected function maybeCreateOptIn( int $formId, string $formHtml, array $parameter, array $files = array() ): ?OptIn {
+        f12_debug_log('maybeCreateOptIn called', [
+            'formId' => $formId,
+            'formHtml' => substr($formHtml, 0, 200),
+            'parameter' => $parameter,
+            'files' => $files
+        ]);
 
-		/**
-		 * Filter to manipulate the content parameter before storing them in the database
-		 *
-		 * @param array $parameter
-		 *
-		 * @since 2.3.3
-		 */
-		$parameter = \apply_filters( 'f12_cf7_doubleoptin_add_request_parameter', $parameter );
+        /**
+         * Mögliche Dateien speichern, um sie während der Opt-In-Bestätigung vorzuhalten
+         */
+        $files = $this->maybeStoreFiles( $files );
+        f12_debug_log('Files checked and possibly stored', ['files' => $files]);
 
-		/**
-		 * Get the global settings for the formular.
-		 */
-		$formParameter = CF7DoubleOptIn::getInstance()->getParameter( $formId );
+        /**
+         * Filter, um die Parameter vor dem Speichern in der Datenbank zu manipulieren
+         */
+        $parameter = \apply_filters( 'f12_cf7_doubleoptin_add_request_parameter', $parameter );
+        f12_debug_log('Request parameters filtered', ['parameter' => $parameter]);
 
-		/**
-		 * Filter to fetch the recipient before creating the optin object.
-		 *
-		 * @param string $recipient     The Default recipient
-		 * @param array  $formParameter @see CF7DoubleOptIn::getParameter() for details
-		 * @param array  $parameter     The Post Parameter submitted by the visitor.
-		 *
-		 * @since 2.3.3
-		 */
-		$recipient = \apply_filters( 'f12_cf7_doubleoptin_get_recipient_' . $this->type, '', $formParameter, $parameter );
+        /**
+         * Globale Einstellungen für das Formular abrufen
+         */
+        $formParameter = CF7DoubleOptIn::getInstance()->getParameter( $formId );
+        f12_debug_log('Form parameters retrieved', ['formParameter' => $formParameter]);
 
-		/**
-		 * Skip if no Mail has been found.
-		 */
-		if ( empty( $recipient ) ) {
-			return null;
-		}
+        /**
+         * Filter, um den Empfänger zu ermitteln, bevor das OptIn-Objekt erstellt wird
+         */
+        $recipient = \apply_filters( 'f12_cf7_doubleoptin_get_recipient_' . $this->type, '', $formParameter, $parameter );
+        f12_debug_log('Recipient resolved', [
+            'recipient' => $recipient,
+            'type' => $this->type,
+            'formParameter' => $formParameter
+        ]);
 
-		/**
-		 * Set the Properties of the OptIn Object
-		 */
-		$properties = array(
-			'cf_form_id'      => $formId,
-			'doubleoptin'     => 0,
-			'createtime'      => time(),
-			'content'         => maybe_serialize( $parameter ),
-			'files'           => maybe_serialize( $files ),
-			'ipaddr_register' => IPHelper::getIPAdress(),
-			'category'        => (int) $formParameter['category'],
-			'form'            => $formHtml,
-			'email'           => $recipient
-		);
+        /**
+         * Wenn keine E-Mail-Adresse gefunden wurde, Abbruch
+         */
+        if ( empty( $recipient ) ) {
+            f12_debug_log('No recipient found, skipping OptIn creation');
+            return null;
+        }
 
-		$OptIn = new OptIn( $properties );
+        /**
+         * Eigenschaften des OptIn-Objekts festlegen
+         */
+        $properties = array(
+            'cf_form_id'      => $formId,
+            'doubleoptin'     => 0,
+            'createtime'      => time(),
+            'content'         => maybe_serialize( $parameter ),
+            'files'           => maybe_serialize( $files ),
+            'ipaddr_register' => IPHelper::getIPAdress(),
+            'category'        => (int) $formParameter['category'],
+            'form'            => $formHtml,
+            'email'           => $recipient
+        );
 
-		if ( $OptIn->save() ) {
-			return $OptIn;
-		}
+        f12_debug_log('OptIn properties created', ['properties' => [
+            'cf_form_id'      => $formId,
+            'doubleoptin'     => 0,
+            'createtime'      => time(),
+            'content'         => maybe_serialize( $parameter ),
+            'files'           => maybe_serialize( $files ),
+            'ipaddr_register' => IPHelper::getIPAdress(),
+            'category'        => (int) $formParameter['category'],
+            'form'            => substr($formHtml,0, 200),
+            'email'           => $recipient
+        ]]);
 
-		return null;
-	}
+        /**
+         * OptIn-Objekt erstellen
+         */
+        $OptIn = new OptIn( $properties );
+        f12_debug_log('OptIn object instantiated', ['OptIn' => $OptIn]);
+
+        /**
+         * OptIn speichern
+         */
+        if ( $OptIn->save() ) {
+            f12_debug_log('OptIn object saved successfully', ['OptIn' => $OptIn]);
+            return $OptIn;
+        }
+
+        f12_debug_log('Failed to save OptIn object');
+        return null;
+    }
 
 	/**
 	 * Validate if the optin is enabled.
