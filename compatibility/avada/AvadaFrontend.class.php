@@ -105,8 +105,6 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 				return $form_parameter;
 			}
 
-			$parameter = CF7DoubleOptIn::getInstance()->getParameter( $post_id );
-
 			if ( $this->isOptinEnabled( $post_id ) ) {
 
 				// Get the Post Object
@@ -117,6 +115,13 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 				}
 
 				$form_data['form_parameter'] = $form_parameter;
+
+				if(apply_filters('f12_cf7_doubleoptin_skip_option', false, $post_id, $form_data, $this->type)){
+					/**
+					 * Die after sending the form
+					 */
+					die( wp_json_encode( [ 'status' => 'error', 'info' => 'opt-in skipped' ] ) );
+				}
 
 				// Get the OptIn Object
 				$OptIn = $this->maybeCreateOptIn( $post_id, do_shortcode( $form->post_content ), $form_data, $form_parameter['attachments'] );

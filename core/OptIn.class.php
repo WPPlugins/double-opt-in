@@ -676,7 +676,6 @@ namespace forge12\contactform7\CF7DoubleOptIn {
          * Return a list of opt ins stored in the database.
          *
          * @param string $email
-         * @param int    $confirmed Either recieve confirmed or unconfirmed only
          *
          * @return array
          */
@@ -696,6 +695,54 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 
             return $list;
         }
+
+	    /**
+	     * Return a list of opt ins stored in the database.
+	     *
+	     * @param string $email
+	     *
+	     * @return array
+	     */
+	    public static function get_list_by_email_confirmed($email)
+	    {
+		    global $wpdb;
+
+		    $tableName = $wpdb->prefix . 'f12_cf7_doubleoptin';
+
+		    $list = [];
+
+		    $rows = $wpdb->get_results($wpdb->prepare('SELECT * FROM ' . $tableName . ' WHERE email=%s AND doubleoptin=1', $email), ARRAY_A);
+
+		    foreach ($rows as $row) {
+			    $list[] = new OptIn($row);
+		    }
+
+		    return $list;
+	    }
+
+	    /**
+	     * Return a list of opt ins stored in the database.
+	     *
+	     * @param string $email
+	     *
+	     * @return array
+	     */
+	    public static function get_list_by_email_unconfirmed($email)
+	    {
+		    global $wpdb;
+
+		    $tableName = $wpdb->prefix . 'f12_cf7_doubleoptin';
+
+		    $list = [];
+
+		    $rows = $wpdb->get_results($wpdb->prepare('SELECT * FROM ' . $tableName . ' WHERE email=%s AND doubleoptin=0', $email), ARRAY_A);
+
+		    foreach ($rows as $row) {
+			    $list[] = new OptIn($row);
+		    }
+
+		    return $list;
+	    }
 
         /**
          * Return a list of opt ins stored in the database.

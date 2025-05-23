@@ -395,17 +395,17 @@ abstract class OptInFrontend {
          * Globale Einstellungen für das Formular abrufen
          */
         $formParameter = CF7DoubleOptIn::getInstance()->getParameter( $formId );
-        f12_debug_log('Form parameters retrieved', ['formParameter' => $formParameter]);
+        //f12_debug_log('Form parameters retrieved', ['formParameter' => $formParameter]);
 
         /**
          * Filter, um den Empfänger zu ermitteln, bevor das OptIn-Objekt erstellt wird
          */
         $recipient = \apply_filters( 'f12_cf7_doubleoptin_get_recipient_' . $this->type, '', $formParameter, $parameter );
-        f12_debug_log('Recipient resolved', [
+        /*f12_debug_log('Recipient resolved', [
             'recipient' => $recipient,
             'type' => $this->type,
             'formParameter' => $formParameter
-        ]);
+        ]);*/
 
         /**
          * Wenn keine E-Mail-Adresse gefunden wurde, Abbruch

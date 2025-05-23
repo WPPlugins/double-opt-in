@@ -4,7 +4,7 @@ Tags: Contact Form 7, Double OptIn
 Requires at least:
 Tested up to: 6.8
 Requires PHP: >=7.0
-Stable tag: 3.0.61
+Stable tag: 3.0.62
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -40,6 +40,7 @@ Avada Form and Elementor Form.
 * Dynamic Condition: Allows you to enable the opt-in dynamically if the User activates/sets a given field.
 * Redirect to your custom confirmation page after the opt-in has been sent to the user.
 * Fully customize the opt-in Mail.
+* Allow Users to only register once by Mail (Pro)
 
 = ⭐ Unique Features of Double Opt-In Pro ⭐ =
 
@@ -309,3 +310,6 @@ If you have any further questions, do not hesitate to ask.
 
 = 3.0.61 =
 * Improved: Updated the method for storing form data to prevent potential issues with sending the double opt-in message in certain hosting environments.
+
+= 3.0.62 =
+* New: Added hook f12_cf7_doubleoptin_skip_option to allow skipping opt ins if required.

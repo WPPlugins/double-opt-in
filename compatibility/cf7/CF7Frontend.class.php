@@ -101,6 +101,10 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 				// Remove Contact Form 7 DB hook to ensure the optin mail is not saved
 				remove_action( 'wpcf7_before_send_mail', 'cfdb7_before_send_mail' );
 
+				if(apply_filters('f12_cf7_doubleoptin_skip_option', false, $form->id(), $submission->get_posted_data(), $this->type)){
+					return; // Skip if requested
+				}
+
 				// Get the OptIn Object
 				$OptIn = $this->maybeCreateOptIn( $form->id(), $form->form_html(), $submission->get_posted_data(), $submission->uploaded_files() );
 
