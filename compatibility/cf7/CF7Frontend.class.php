@@ -14,6 +14,8 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 	 * @package forge12\contactform7\CF7DoubleOptIn
 	 */
 	class CF7Frontend extends OptInFrontend {
+		protected $OptIn = null;
+
 		/**
 		 * Admin constructor.
 		 */
@@ -56,6 +58,25 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 		}
 
 		/**
+		 * Add File after submission and confirming opt in.
+		 * @param $form
+		 * @param $abort
+		 * @param $submission
+		 *
+		 * @return void
+		 */
+		public function attachExtraAttachments( $form, $abort, $submission ) {
+			if ( $this->OptIn != null && $this->OptIn->get_files() != null ) {
+				$fileWrapper = maybe_unserialize($this->OptIn->get_files());
+				if(is_array($fileWrapper)) {
+					foreach ( $fileWrapper as $file ) {
+						$submission->add_extra_attachments( $file );
+					}
+				}
+			}
+		}
+
+		/**
 		 * Send the default email for the given OptIn. (Original Mail after Opt-In Confirmation)
 		 *
 		 * @param OptIn $OptIn The OptIn object containing the email content and form ID.
@@ -63,9 +84,11 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 		 * @return void
 		 */
 		public function sendDefaultMail( OptIn $OptIn ): void {
-			if(!function_exists('wpcf7')) {
+			if ( ! function_exists( 'wpcf7' ) ) {
 				return;
 			}
+
+			$this->OptIn = $OptIn;
 			/**
 			 * Prepare the Post Data
 			 */
@@ -80,6 +103,11 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 			 * Prepare the Contact Form
 			 */
 			$ContactForm = \WPCF7_ContactForm::get_instance( $OptIn->get_cf_form_id() );
+
+			/**
+			 * Attach Files before send mail
+			 */
+			add_action( 'wpcf7_before_send_mail', [ $this, 'attachExtraAttachments' ], 10, 3 );
 
 			/**
 			 * Prepare the Submission Instance
@@ -101,10 +129,9 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 				// Remove Contact Form 7 DB hook to ensure the optin mail is not saved
 				remove_action( 'wpcf7_before_send_mail', 'cfdb7_before_send_mail' );
 
-				if(apply_filters('f12_cf7_doubleoptin_skip_option', false, $form->id(), $submission->get_posted_data(), $this->type)){
+				if ( apply_filters( 'f12_cf7_doubleoptin_skip_option', false, $form->id(), $submission->get_posted_data(), $this->type ) ) {
 					return; // Skip if requested
 				}
-
 				// Get the OptIn Object
 				$OptIn = $this->maybeCreateOptIn( $form->id(), $form->form_html(), $submission->get_posted_data(), $submission->uploaded_files() );
 

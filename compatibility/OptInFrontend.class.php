@@ -325,11 +325,11 @@ abstract class OptInFrontend {
 	private function maybeStoreFiles( array $inFiles ): array {
 		$outFiles = array();
 
-		if ( empty( $files ) ) {
+		if ( empty( $inFiles ) ) {
 			return $outFiles;
 		}
 
-		foreach ( $files as $key => $subfiles ) {
+		foreach ( $inFiles as $key => $subfiles ) {
 			foreach ( $subfiles as $file ) {
 				$newFile = $this->copyAndRenameFile( $file );
 				if ( $newFile ) {
