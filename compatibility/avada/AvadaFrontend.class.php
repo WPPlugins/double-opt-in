@@ -105,6 +105,8 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 				return $form_parameter;
 			}
 
+			$parameter = CF7DoubleOptIn::getInstance()->getParameter( $post_id );
+
 			if ( $this->isOptinEnabled( $post_id ) ) {
 
 				// Get the Post Object
