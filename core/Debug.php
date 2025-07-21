@@ -14,7 +14,7 @@ if (!function_exists('f12_debug_log')) {
 	 */
 	function f12_debug_log(string $message, array $context = []): void
 	{
-		if (!defined('WP_DEBUG') || WP_DEBUG !== true) {
+		if (!defined('F12_DOI_DEBUG') || F12_DOI_DEBUG !== true) {
 			return;
 		}
 

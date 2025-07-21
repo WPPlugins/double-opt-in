@@ -4,7 +4,7 @@ Tags: Contact Form 7, Double OptIn
 Requires at least:
 Tested up to: 6.8
 Requires PHP: >=7.0
-Stable tag: 3.0.71
+Stable tag: 3.0.72
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -319,3 +319,6 @@ If you have any further questions, do not hesitate to ask.
 
 = 3.0.71 =
 * Improved: Added Avada 7.12.2 support / compatibility.
+
+= 3.0.72 =
+* Improved: Increased compatibility between free and premium version

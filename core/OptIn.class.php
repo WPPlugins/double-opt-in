@@ -1479,13 +1479,19 @@ namespace forge12\contactform7\CF7DoubleOptIn {
          *
          * @return string
          */
-        public function get_link_optin($parameter = [])
+        public function get_link_optin($parameter = [], $form_id = 0)
         {
-            if ($this->get_cf_form_id() == 0) {
+			if($form_id == 0){
+				$form_id = $this->get_cf_form_id();
+			}
+
+            if ($form_id == 0) {
                 return get_home_url() . '?optin=' . $this->get_hash();
             }
 
             $parameter = array_merge(CF7DoubleOptIn::getInstance()->getParameter($this->get_cf_form_id()), $parameter);
+
+	        $parameter = apply_filters( 'f12_cf7_doubleoptin_get_parameter_postmeta', $parameter, $form_id, $this);
 
             $page_id = $parameter['page'] ?? -1;
 
