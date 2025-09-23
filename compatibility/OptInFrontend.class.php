@@ -2,6 +2,10 @@
 
 namespace forge12\contactform7\CF7DoubleOptIn;
 
+
+use Forge12\Shared\Logger;
+use Forge12\Shared\LoggerInterface;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -13,6 +17,8 @@ abstract class OptInFrontend {
 	 * @var string
 	 */
 	protected string $type = '';
+
+	private LoggerInterface $logger;
 
 	/**
 	 * Constructor for the class.
@@ -26,14 +32,51 @@ abstract class OptInFrontend {
 	 *
 	 * @return void
 	 */
-	public function __construct( string $type ) {
-		$this->type = $type;
+	public function __construct( LoggerInterface $logger, string $type ) {
+		$this->logger = $logger;
+		$this->type   = $type;
+
+		$this->get_logger()->debug( 'Base integration constructor called', [
+			'plugin' => 'double-opt-in',
+			'class'  => __CLASS__,
+			'method' => __METHOD__,
+			'type'   => $type,
+		] );
+
 		add_action( 'f12_cf7_doubleoptin_before_send_default_mail', [ $this, 'beforeSendDefaultMail' ], 10, 1 );
+		$this->get_logger()->debug( 'Hook f12_cf7_doubleoptin_before_send_default_mail registered', [
+			'plugin' => 'double-opt-in',
+		] );
+
 		add_action( 'f12_cf7_doubleoptin_after_send_default_mail', [ $this, 'afterSendDefaultMail' ], 10, 1 );
+		$this->get_logger()->debug( 'Hook f12_cf7_doubleoptin_after_send_default_mail registered', [
+			'plugin' => 'double-opt-in',
+		] );
+
 		add_action( 'f12_cf7_doubleoptin_trigger_default_mail', [ $this, 'sendDefaultMail' ], 10, 1 );
+		$this->get_logger()->debug( 'Hook f12_cf7_doubleoptin_trigger_default_mail registered', [
+			'plugin' => 'double-opt-in',
+		] );
+
 		add_action( 'shutdown', [ $this, 'removeFiles' ] );
+		$this->get_logger()->debug( 'Hook shutdown registered for removeFiles', [
+			'plugin' => 'double-opt-in',
+		] );
+
 		add_action( 'init', [ $this, 'validateOptIn' ] );
+		$this->get_logger()->debug( 'Hook init registered for validateOptIn', [
+			'plugin' => 'double-opt-in',
+		] );
+
 		add_filter( 'f12_cf7_doubleoptin_get_recipient_' . $this->type, [ $this, 'getRecipient' ], 10, 3 );
+		$this->get_logger()->debug( 'Filter f12_cf7_doubleoptin_get_recipient_' . $this->type . ' registered', [
+			'plugin' => 'double-opt-in',
+		] );
+	}
+
+
+	public function get_logger() {
+		return $this->logger;
 	}
 
 	/**
@@ -83,16 +126,31 @@ abstract class OptInFrontend {
 	 * @return void
 	 */
 	public function beforeSendDefaultMail() {
-		// Remove the filter for the forge12 spam captcha
+		$this->get_logger()->debug( 'beforeSendDefaultMail called', [
+			'plugin' => 'double-opt-in',
+			'class'  => __CLASS__,
+			'method' => __METHOD__,
+		] );
+
+		// Remove the filter for the Forge12 spam captcha
 		if ( class_exists( '\forge12\contactform7\CF7Captcha\TimerValidatorCF7' ) ) {
 			remove_filter( 'wpcf7_spam', '\forge12\contactform7\CF7Captcha::isSpam' );
 			remove_filter( 'wpcf7_spam', '\forge12\contactform7\CF7Captcha\CF7IPLog::isSpam' );
 			remove_action( 'wpcf7_mail_sent', '\forge12\contactform7\CF7Captcha\CF7IPLog::doLogIP' );
+
+			$this->get_logger()->debug( 'Forge12 CF7Captcha filters and actions removed', [
+				'plugin' => 'double-opt-in',
+			] );
 		}
 
-		// Remove the filter for the google repatcha validation
+		// Remove the filter for the Google reCAPTCHA validation
 		remove_filter( 'wpcf7_spam', 'wpcf7_recaptcha_verify_response', 9 );
+
+		$this->get_logger()->debug( 'Google reCAPTCHA filter removed', [
+			'plugin' => 'double-opt-in',
+		] );
 	}
+
 
 	/**
 	 * Performs actions after sending the default mail.
@@ -125,16 +183,29 @@ abstract class OptInFrontend {
 	 * @return void
 	 */
 	public function afterSendDefaultMail() {
-		// re add the filter to ensure for all other forms the recaptcha is used
+		$this->get_logger()->debug( 'afterSendDefaultMail called', [
+			'plugin' => 'double-opt-in',
+			'class'  => __CLASS__,
+			'method' => __METHOD__,
+		] );
+
+		// re-add the filter to ensure for all other forms the reCAPTCHA is used
 		if ( function_exists( 'wpcf7_recaptcha_verifiy_response' ) ) {
 			add_filter( 'wpcf7_spam', 'wpcf7_recaptcha_verify_response', 9, 2 );
+			$this->get_logger()->debug( 'Google reCAPTCHA filter re-added', [
+				'plugin' => 'double-opt-in',
+			] );
 		}
 
-		// re add the filter for the forge12 spam captcha
+		// re-add the filter for the Forge12 spam captcha
 		if ( class_exists( '\forge12\contactform7\CF7Captcha\TimerValidatorCF7' ) ) {
 			add_filter( 'wpcf7_spam', '\forge12\contactform7\CF7Captcha\TimerValidatorCF7::isSpam', 100, 2 );
 			add_filter( 'wpcf7_spam', '\forge12\contactform7\CF7Captcha\CF7IPLog::isSpam', 100, 2 );
 			add_action( 'wpcf7_mail_sent', '\forge12\contactform7\CF7Captcha\CF7IPLog::doLogIP', 100, 1 );
+
+			$this->get_logger()->debug( 'Forge12 CF7Captcha filters and actions re-added', [
+				'plugin' => 'double-opt-in',
+			] );
 		}
 	}
 
@@ -148,37 +219,67 @@ abstract class OptInFrontend {
 	 * @return int Returns 0 if the opt-in is already confirmed, 1 if the opt-in is successfully updated.
 	 */
 	protected function updateOptInByHash( string $hash, int $value, ?OptIn $OptIn = null ): int {
-		/**
-		 * Init the optIn is not defined yet.
-		 */
+		$this->get_logger()->debug( 'updateOptInByHash called', [
+			'plugin' => 'double-opt-in',
+			'class'  => __CLASS__,
+			'method' => __METHOD__,
+			'hash'   => $hash,
+			'value'  => $value,
+		] );
+
 		$OptIn = $OptIn ?? OptIn::get_by_hash( $hash );
 
-		/**
-		 * If the OptIn is already confirmed - we skip the update.
-		 */
-		if ( $OptIn->is_confirmed() ) {
-			do_action( 'f12_cf7_doubleoptin_already_confirmed', $hash, $OptIn );
-
+		if ( ! $OptIn ) {
+			$this->get_logger()->warning( 'No OptIn found for hash', [
+				'plugin' => 'double-opt-in',
+				'hash'   => $hash,
+			] );
 			return 0;
 		}
 
-		/**
-		 * Hook
-		 */
+		if ( $OptIn->is_confirmed() ) {
+			$this->get_logger()->info( 'OptIn already confirmed, skipping update', [
+				'plugin'   => 'double-opt-in',
+				'hash'     => $hash,
+				'optin_id' => $OptIn->get_id(),
+			] );
+
+			do_action( 'f12_cf7_doubleoptin_already_confirmed', $hash, $OptIn );
+			return 0;
+		}
+
 		do_action( 'f12_cf7_doubleoptin_before_confirm', $hash, $OptIn );
 
 		$OptIn->set_doubleoptin( $value );
 		$OptIn->set_updatetime( time() );
 		$OptIn->set_ipaddr_confirmation( IPHelper::getIPAdress() );
 
+		$telemetry = new Telemetry( $this->get_logger() );
+
 		$result = $OptIn->save();
 
 		if ( $result ) {
+			if ( (int)$value === 1 ) {
+				$telemetry->increment( 'confirmed_optins' );
+			}
+
+			$this->get_logger()->info( 'OptIn updated successfully', [
+				'plugin'   => 'double-opt-in',
+				'hash'     => $hash,
+				'optin_id' => $OptIn->get_id(),
+			] );
 			do_action( 'f12_cf7_doubleoptin_after_confirm', $hash, $OptIn );
+		} else {
+			$this->get_logger()->error( 'Failed to update OptIn', [
+				'plugin'   => 'double-opt-in',
+				'hash'     => $hash,
+				'optin_id' => $OptIn->get_id(),
+			] );
 		}
 
 		return (int) $result;
 	}
+
 
 	/**
 	 * Add additional placeholder like time, date, subject
@@ -196,31 +297,66 @@ abstract class OptInFrontend {
 	 * @formatter:on
 	 */
 	protected function addPlaceholders( string $body, OptIn $OptIn, array $parameter ): string {
-		# set the default timezone
+		$this->get_logger()->debug( 'addPlaceholders called', [
+			'plugin'    => 'double-opt-in',
+			'class'     => __CLASS__,
+			'method'    => __METHOD__,
+			'optin_id'  => $OptIn->get_id(),
+			'parameter' => $parameter,
+		] );
+
+		// set the default timezone
 		$timezone = get_option( 'timezone_string' );
 
-		# set fallback timezone
+		// set fallback timezone
 		if ( empty( $timezone ) ) {
 			$timezone = 'Europe/Berlin';
+			$this->get_logger()->debug( 'No timezone set in options, using fallback Europe/Berlin', [
+				'plugin' => 'double-opt-in',
+			] );
 		}
 
 		date_default_timezone_set( $timezone );
-		$placeholder = array(
-			'doubleoptin_form_url'     => $parameter['formUrl'],
-			'doubleoptin_form_subject' => $parameter['subject'],
+
+		$placeholder = [
+			'doubleoptin_form_url'     => $parameter['formUrl']   ?? '',
+			'doubleoptin_form_subject' => $parameter['subject']   ?? '',
 			'doubleoptin_form_date'    => date( get_option( 'date_format' ) ),
 			'doubleoptin_form_time'    => date( get_option( 'time_format' ) ),
 			'doubleoptin_form_email'   => get_option( 'admin_email' ),
 			'doubleoptinlink'          => $OptIn->get_link_optin( $parameter ),
-			'doubleoptoutlink'         => $OptIn->get_link_optout()
-		);
+			'doubleoptoutlink'         => $OptIn->get_link_optout(),
+		];
+
 
 		foreach ( $placeholder as $key => $value ) {
-			$body = str_replace( '[' . $key . ']', $value, $body );
+			if ( is_array( $value ) || is_object( $value ) ) {
+				// Array/Objekte serialisieren oder in JSON umwandeln
+				$value = wp_json_encode( $value );
+			}
+
+			$replacement = (string) ( $value ?? '' );
+
+			$body = str_replace( '[' . $key . ']', $replacement, $body );
+
+			// Logging je Platzhalter
+			$this->get_logger()->debug( 'Placeholder replaced', [
+				'plugin'      => 'double-opt-in',
+				'placeholder' => '[' . $key . ']',
+				'value'       => $replacement,
+			] );
 		}
+
+		// Logging nach allen Ersetzungen
+		$this->get_logger()->debug( 'Placeholders replaced in body', [
+			'plugin'      => 'double-opt-in',
+			'placeholders' => array_keys( $placeholder ),
+			'body_length' => strlen( $body ), // nur Info, wie groß der Text ist
+		] );
 
 		return $body;
 	}
+
 
 	/**
 	 * Add Stylesheets
@@ -230,6 +366,9 @@ abstract class OptInFrontend {
 		 * Skip if the hash has not been submitted.
 		 */
 		if ( ! isset( $_GET['optin'] ) ) {
+			$this->get_logger()->debug( 'No optin hash found in request, skipping', [
+				'plugin' => 'double-opt-in',
+			] );
 			return false;
 		}
 
@@ -247,6 +386,10 @@ abstract class OptInFrontend {
 		 * Skip if the OptIn does not exist
 		 */
 		if ( null == $OptIn ) {
+			$this->get_logger()->warning( 'OptIn not found for hash', [
+				'plugin' => 'double-opt-in',
+				'hash'   => $hash,
+			] );
 			return false;
 		}
 
@@ -254,6 +397,12 @@ abstract class OptInFrontend {
 		 * Skip if the OptIn is not from Type cf7.
 		 */
 		if ( ! $OptIn->isType( $this->type ) ) {
+			$this->get_logger()->warning( 'OptIn type mismatch', [
+				'plugin'   => 'double-opt-in',
+				'hash'     => $hash,
+				'type'     => $this->type,
+				'optin_id' => $OptIn->get_id(),
+			] );
 			return false;
 		}
 
@@ -261,6 +410,11 @@ abstract class OptInFrontend {
 		 * Skip if the OptIn has been confirmed already or could not be updated.
 		 */
 		if ( $this->updateOptInByHash( $hash, 1 ) <= 0 ) {
+			$this->get_logger()->info( 'OptIn already confirmed or update failed', [
+				'plugin'   => 'double-opt-in',
+				'hash'     => $hash,
+				'optin_id' => $OptIn->get_id(),
+			] );
 			return false;
 		}
 
@@ -275,6 +429,11 @@ abstract class OptInFrontend {
 		 * @since 2.3.3
 		 */
 		if ( ! apply_filters( 'f12_cf7_doubleoptin_send_default_mail', true, $OptIn->get_cf_form_id() ) ) {
+			$this->get_logger()->info( 'Default mail disabled for OptIn', [
+				'plugin'   => 'double-opt-in',
+				'form_id'  => $OptIn->get_cf_form_id(),
+				'optin_id' => $OptIn->get_id(),
+			] );
 			return false;
 		}
 
@@ -287,6 +446,10 @@ abstract class OptInFrontend {
 		 *
 		 * @since 2.3.3
 		 */
+		$this->get_logger()->debug( 'Triggering before_send_default_mail hook', [
+			'plugin'   => 'double-opt-in',
+			'optin_id' => $OptIn->get_id(),
+		] );
 		do_action( 'f12_cf7_doubleoptin_before_send_default_mail', $OptIn );
 
 		/**
@@ -298,6 +461,10 @@ abstract class OptInFrontend {
 		 *
 		 * @since 2.3.3
 		 */
+		$this->get_logger()->info( 'Triggering send_default_mail hook', [
+			'plugin'   => 'double-opt-in',
+			'optin_id' => $OptIn->get_id(),
+		] );
 		do_action( 'f12_cf7_doubleoptin_trigger_default_mail', $OptIn );
 
 		/**
@@ -309,10 +476,15 @@ abstract class OptInFrontend {
 		 *
 		 * @since 2.3.3
 		 */
+		$this->get_logger()->debug( 'Triggering after_send_default_mail hook', [
+			'plugin'   => 'double-opt-in',
+			'optin_id' => $OptIn->get_id(),
+		] );
 		do_action( 'f12_cf7_doubleoptin_after_send_default_mail', $OptIn );
 
 		return true;
 	}
+
 
 
 	/**
@@ -323,9 +495,19 @@ abstract class OptInFrontend {
 	 * @return array
 	 */
 	private function maybeStoreFiles( array $inFiles ): array {
-		$outFiles = array();
+		$this->get_logger()->debug( 'maybeStoreFiles called', [
+			'plugin'   => 'double-opt-in',
+			'class'    => __CLASS__,
+			'method'   => __METHOD__,
+			'files_in' => $inFiles,
+		] );
+
+		$outFiles = [];
 
 		if ( empty( $inFiles ) ) {
+			$this->get_logger()->debug( 'No files provided to maybeStoreFiles', [
+				'plugin' => 'double-opt-in',
+			] );
 			return $outFiles;
 		}
 
@@ -334,12 +516,28 @@ abstract class OptInFrontend {
 				$newFile = $this->copyAndRenameFile( $file );
 				if ( $newFile ) {
 					$outFiles[] = $newFile;
+					$this->get_logger()->debug( 'File stored successfully', [
+						'plugin'   => 'double-opt-in',
+						'original' => $file,
+						'new'      => $newFile,
+					] );
+				} else {
+					$this->get_logger()->warning( 'File could not be stored', [
+						'plugin'   => 'double-opt-in',
+						'original' => $file,
+					] );
 				}
 			}
 		}
 
+		$this->get_logger()->debug( 'maybeStoreFiles completed', [
+			'plugin'    => 'double-opt-in',
+			'files_out' => $outFiles,
+		] );
+
 		return $outFiles;
 	}
+
 
 	/**
 	 * Copy and rename a file
@@ -349,17 +547,37 @@ abstract class OptInFrontend {
 	 * @return string|null The path to the copied and renamed file, or null if the copy operation failed
 	 */
 	private function copyAndRenameFile( string $file ): ?string {
-		$newFile                          = explode( '/', $file );
-		$name                             = $newFile[ count( $newFile ) - 1 ];
-		$name                             = time() . '_' . $name;
+		$this->get_logger()->debug( 'copyAndRenameFile called', [
+			'plugin' => 'double-opt-in',
+			'class'  => __CLASS__,
+			'method' => __METHOD__,
+			'file'   => $file,
+		] );
+
+		$newFile = explode( '/', $file );
+		$name    = $newFile[ count( $newFile ) - 1 ];
+		$name    = time() . '_' . $name;
 		$newFile[ count( $newFile ) - 1 ] = $name;
-		$newFile                          = implode( "/", $newFile );
+		$newFile = implode( "/", $newFile );
+
 		if ( copy( $file, $newFile ) ) {
+			$this->get_logger()->info( 'File copied and renamed successfully', [
+				'plugin'    => 'double-opt-in',
+				'original'  => $file,
+				'new_file'  => $newFile,
+			] );
 			return $newFile;
 		}
 
+		$this->get_logger()->error( 'Failed to copy and rename file', [
+			'plugin'   => 'double-opt-in',
+			'original' => $file,
+			'target'   => $newFile,
+		] );
+
 		return null;
 	}
+
 
 	/**
 	 * Create the OptIn
@@ -371,94 +589,101 @@ abstract class OptInFrontend {
 	 *
 	 * @return OptIn|null
 	 */
-    protected function maybeCreateOptIn( int $formId, string $formHtml, array $parameter, array $files = array() ): ?OptIn {
-        f12_debug_log('maybeCreateOptIn called', [
-            'formId' => $formId,
-            'formHtml' => substr($formHtml, 0, 200),
-            'parameter' => $parameter,
-            'files' => $files
-        ]);
+	protected function maybeCreateOptIn( int $formId, string $formHtml, array $parameter, array $files = array() ): ?OptIn {
+		$this->get_logger()->debug( 'maybeCreateOptIn called', [
+			'plugin'   => 'double-opt-in',
+			'class'    => __CLASS__,
+			'method'   => __METHOD__,
+			'formId'   => $formId,
+			'formHtml' => substr( $formHtml, 0, 200 ),
+			'files'    => $files,
+		] );
 
-        /**
-         * Mögliche Dateien speichern, um sie während der Opt-In-Bestätigung vorzuhalten
-         */
-        $files = $this->maybeStoreFiles( $files );
-        f12_debug_log('Files checked and possibly stored', ['files' => $files]);
+		/**
+		 * Mögliche Dateien speichern, um sie während der Opt-In-Bestätigung vorzuhalten
+		 */
+		$files = $this->maybeStoreFiles( $files );
+		$this->get_logger()->debug( 'Files checked and possibly stored', [
+			'plugin' => 'double-opt-in',
+			'files'  => $files,
+		] );
 
-        /**
-         * Filter, um die Parameter vor dem Speichern in der Datenbank zu manipulieren
-         */
-        $parameter = \apply_filters( 'f12_cf7_doubleoptin_add_request_parameter', $parameter );
-        f12_debug_log('Request parameters filtered', ['parameter' => $parameter]);
+		/**
+		 * Filter, um die Parameter vor dem Speichern in der Datenbank zu manipulieren
+		 */
+		$parameter = \apply_filters( 'f12_cf7_doubleoptin_add_request_parameter', $parameter );
+		$this->get_logger()->debug( 'Request parameters filtered', [
+			'plugin'    => 'double-opt-in',
+			'parameter' => $parameter,
+		] );
 
-        /**
-         * Globale Einstellungen für das Formular abrufen
-         */
-        $formParameter = CF7DoubleOptIn::getInstance()->getParameter( $formId );
-        //f12_debug_log('Form parameters retrieved', ['formParameter' => $formParameter]);
+		/**
+		 * Globale Einstellungen für das Formular abrufen
+		 */
+		$formParameter = CF7DoubleOptIn::getInstance()->getParameter( $formId );
 
-        /**
-         * Filter, um den Empfänger zu ermitteln, bevor das OptIn-Objekt erstellt wird
-         */
-        $recipient = \apply_filters( 'f12_cf7_doubleoptin_get_recipient_' . $this->type, '', $formParameter, $parameter );
-        /*f12_debug_log('Recipient resolved', [
-            'recipient' => $recipient,
-            'type' => $this->type,
-            'formParameter' => $formParameter
-        ]);*/
+		/**
+		 * Filter, um den Empfänger zu ermitteln, bevor das OptIn-Objekt erstellt wird
+		 */
+		$recipient = \apply_filters( 'f12_cf7_doubleoptin_get_recipient_' . $this->type, '', $formParameter, $parameter );
 
-        /**
-         * Wenn keine E-Mail-Adresse gefunden wurde, Abbruch
-         */
-        if ( empty( $recipient ) ) {
-            f12_debug_log('No recipient found, skipping OptIn creation');
-            return null;
-        }
+		/**
+		 * Wenn keine E-Mail-Adresse gefunden wurde, Abbruch
+		 */
+		if ( empty( $recipient ) ) {
+			$this->get_logger()->warning( 'No recipient found, skipping OptIn creation', [
+				'plugin' => 'double-opt-in',
+			] );
+			return null;
+		}
 
-        /**
-         * Eigenschaften des OptIn-Objekts festlegen
-         */
-        $properties = array(
-            'cf_form_id'      => $formId,
-            'doubleoptin'     => 0,
-            'createtime'      => time(),
-            'content'         => maybe_serialize( $parameter ),
-            'files'           => maybe_serialize( $files ),
-            'ipaddr_register' => IPHelper::getIPAdress(),
-            'category'        => (int) $formParameter['category'],
-            'form'            => $formHtml,
-            'email'           => $recipient
-        );
+		/**
+		 * Eigenschaften des OptIn-Objekts festlegen
+		 */
+		$properties = [
+			'cf_form_id'      => $formId,
+			'doubleoptin'     => 0,
+			'createtime'      => time(),
+			'content'         => maybe_serialize( $parameter ),
+			'files'           => maybe_serialize( $files ),
+			'ipaddr_register' => IPHelper::getIPAdress(),
+			'category'        => (int) $formParameter['category'],
+			'form'            => $formHtml,
+			'email'           => $recipient,
+		];
 
-        f12_debug_log('OptIn properties created', ['properties' => [
-            'cf_form_id'      => $formId,
-            'doubleoptin'     => 0,
-            'createtime'      => time(),
-            'content'         => maybe_serialize( $parameter ),
-            'files'           => maybe_serialize( $files ),
-            'ipaddr_register' => IPHelper::getIPAdress(),
-            'category'        => (int) $formParameter['category'],
-            'form'            => substr($formHtml,0, 200),
-            'email'           => $recipient
-        ]]);
+		$this->get_logger()->debug( 'OptIn properties created', [
+			'plugin'     => 'double-opt-in',
+			'properties' => $properties,
+		] );
 
-        /**
-         * OptIn-Objekt erstellen
-         */
-        $OptIn = new OptIn( $properties );
-        f12_debug_log('OptIn object instantiated', ['OptIn' => $OptIn]);
+		/**
+		 * OptIn-Objekt erstellen
+		 */
+		$OptIn = new OptIn($this->get_logger(), $properties );
+		$this->get_logger()->debug( 'OptIn object instantiated', [
+			'plugin' => 'double-opt-in',
+			'OptIn'  => $OptIn,
+		] );
 
-        /**
-         * OptIn speichern
-         */
-        if ( $OptIn->save() ) {
-            f12_debug_log('OptIn object saved successfully', ['OptIn' => $OptIn]);
-            return $OptIn;
-        }
+		/**
+		 * OptIn speichern
+		 */
+		if ( $OptIn->save() ) {
+			$this->get_logger()->info( 'OptIn object saved successfully', [
+				'plugin' => 'double-opt-in',
+				'OptIn'  => $OptIn,
+			] );
+			return $OptIn;
+		}
 
-        f12_debug_log('Failed to save OptIn object');
-        return null;
-    }
+		$this->get_logger()->error( 'Failed to save OptIn object', [
+			'plugin' => 'double-opt-in',
+		] );
+
+		return null;
+	}
+
 
 	/**
 	 * Validate if the optin is enabled.
@@ -466,12 +691,23 @@ abstract class OptInFrontend {
 	protected function isOptinEnabled( int $formId ): bool {
 		// Disable optin sending if the optin flag is set.
 		if ( isset( $_GET['optin'] ) ) {
+			$this->get_logger()->debug( 'Optin disabled due to optin flag in GET request', [
+				'plugin' => 'double-opt-in',
+				'class'  => __CLASS__,
+				'method' => __METHOD__,
+			] );
 			return false;
 		}
 
 		$parameter = CF7DoubleOptIn::getInstance()->getParameter( $formId );
 
 		if ( (int) $parameter['enable'] != 1 ) {
+			$this->get_logger()->debug( 'Optin not enabled in form parameter', [
+				'plugin'    => 'double-opt-in',
+				'class'     => __CLASS__,
+				'method'    => __METHOD__,
+				'parameter' => $parameter,
+			] );
 			return false;
 		}
 
@@ -480,12 +716,26 @@ abstract class OptInFrontend {
 			$condition = sanitize_text_field( $parameter['conditions'] );
 
 			if ( ( $condition != 'disable' && $condition !== 'disabled' ) && ( ! isset( $_POST[ $condition ] ) || empty( $_POST[ $condition ] ) ) ) {
+				$this->get_logger()->debug( 'Optin disabled due to unmet custom condition', [
+					'plugin'    => 'double-opt-in',
+					'class'     => __CLASS__,
+					'method'    => __METHOD__,
+					'condition' => $condition,
+					'post'      => $_POST,
+				] );
 				return false;
 			}
 		}
 
+		$this->get_logger()->debug( 'Optin enabled', [
+			'plugin' => 'double-opt-in',
+			'class'  => __CLASS__,
+			'method' => __METHOD__,
+		] );
+
 		return true;
 	}
+
 
 	/**
 	 * Removes files associated with the optin parameter.
@@ -503,6 +753,11 @@ abstract class OptInFrontend {
 		 * Skip if the optin parameter is not set.
 		 */
 		if ( ! isset( $_GET['optin'] ) ) {
+			$this->get_logger()->debug( 'No optin parameter found, skipping file removal', [
+				'plugin' => 'double-opt-in',
+				'class'  => __CLASS__,
+				'method' => __METHOD__,
+			] );
 			return;
 		}
 
@@ -517,6 +772,12 @@ abstract class OptInFrontend {
 		 * Skip if the OptIn does not exist
 		 */
 		if ( null == $OptIn ) {
+			$this->get_logger()->warning( 'OptIn not found, skipping file removal', [
+				'plugin' => 'double-opt-in',
+				'class'  => __CLASS__,
+				'method' => __METHOD__,
+				'hash'   => $hash,
+			] );
 			return;
 		}
 
@@ -529,6 +790,12 @@ abstract class OptInFrontend {
 		 * Skip if no files found
 		 */
 		if ( empty( $files ) ) {
+			$this->get_logger()->debug( 'No files found in OptIn, skipping removal', [
+				'plugin' => 'double-opt-in',
+				'class'  => __CLASS__,
+				'method' => __METHOD__,
+				'hash'   => $hash,
+			] );
 			return;
 		}
 
@@ -536,7 +803,7 @@ abstract class OptInFrontend {
 			/**
 			 * Skip if empty
 			 */
-			if ( ! empty( $file ) ) {
+			if ( empty( $file ) ) {
 				continue;
 			}
 
@@ -544,16 +811,35 @@ abstract class OptInFrontend {
 			 * Skip if no file found
 			 */
 			if ( ! is_file( $file ) ) {
+				$this->get_logger()->warning( 'File not found, skipping', [
+					'plugin' => 'double-opt-in',
+					'class'  => __CLASS__,
+					'method' => __METHOD__,
+					'file'   => $file,
+				] );
 				continue;
 			}
 
 			/**
 			 * Delete the file
 			 */
-			if ( ! unlink( $file ) ) {
-				error_log( "Could not delete file " . $file . "!" );
+			if ( unlink( $file ) ) {
+				$this->get_logger()->info( 'File deleted successfully', [
+					'plugin' => 'double-opt-in',
+					'class'  => __CLASS__,
+					'method' => __METHOD__,
+					'file'   => $file,
+				] );
+			} else {
+				$this->get_logger()->error( 'Could not delete file', [
+					'plugin' => 'double-opt-in',
+					'class'  => __CLASS__,
+					'method' => __METHOD__,
+					'file'   => $file,
+				] );
 			}
 		}
 	}
+
 
 }

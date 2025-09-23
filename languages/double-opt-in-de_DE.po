@@ -1,8 +1,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Double Opt-In (Contact Form 7, Avada) - GDPR Ready\n"
-"POT-Creation-Date: 2024-08-13 15:13+0200\n"
-"PO-Revision-Date: 2024-08-13 15:14+0200\n"
+"POT-Creation-Date: 2025-09-23 15:05+0200\n"
+"PO-Revision-Date: 2025-09-23 15:15+0200\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: de_DE\n"
@@ -10,7 +10,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
-"X-Generator: Poedit 3.4.4\n"
+"X-Generator: Poedit 3.5\n"
 "X-Poedit-Basepath: ..\n"
 "X-Poedit-Flags-xgettext: --add-comments=translators:\n"
 "X-Poedit-WPHeader: CF7DoubleOptIn.class.php\n"
@@ -18,311 +18,326 @@ msgstr ""
 "X-Poedit-KeywordsList: __;_e;_n:1,2;_x:1,2c;_ex:1,2c;_nx:4c,1,2;esc_attr__;"
 "esc_attr_e;esc_attr_x:1,2c;esc_html__;esc_html_e;esc_html_x:1,2c;_n_noop:1,2;"
 "_nx_noop:3c,1,2;__ngettext_noop:1,2\n"
+"X-Poedit-Mapping: *.php=gettext:PHP\n"
 "X-Poedit-SearchPath-0: .\n"
 "X-Poedit-SearchPathExcluded-0: *.min.js\n"
 
-#: compatibility/avada/AvadaFormOptions.class.php:55
-#: compatibility/cf7/CF7Backend.class.php:40
+#: compatibility/avada/AvadaFormOptions.class.php:128
+#: compatibility/cf7/CF7Backend.class.php:96
 msgid "Please wait while we load the template..."
-msgstr "Bitte warten Sie, während wir die Vorlage laden..."
+msgstr "Bitte warte, während wir die Vorlage laden..."
 
-#: compatibility/avada/AvadaFormOptions.class.php:76
-#: compatibility/cf7/CF7Backend.class.php:58
+#: compatibility/avada/AvadaFormOptions.class.php:180
+#: compatibility/cf7/CF7Backend.class.php:138
 msgid "Double-Opt-in"
 msgstr "Double-Opt-In"
 
-#: compatibility/avada/AvadaFormOptions.class.php:205
-#: compatibility/avada/AvadaFormOptions.class.php:206
-#: compatibility/cf7/CF7Backend.class.php:166
+#: compatibility/avada/AvadaFormOptions.class.php:361
+#: compatibility/avada/AvadaFormOptions.class.php:362
+#: compatibility/cf7/CF7Backend.class.php:272
 msgid "Enable"
 msgstr "Aktivieren"
 
-#: compatibility/avada/AvadaFormOptions.class.php:207
+#: compatibility/avada/AvadaFormOptions.class.php:363
 msgid ""
 "Enable this checkbox to activate the Double-Opt-In Mail for this formular."
 msgstr ""
-"Aktivieren Sie dieses Kontrollkästchen, um die Double-Opt-In-Mail für dieses "
-"Formular zu aktivieren."
+"Aktiviere dieses Kästchen, um die Double-Opt-In-E-Mail für dieses Formular zu "
+"aktivieren."
 
-#: compatibility/avada/AvadaFormOptions.class.php:214
-#: compatibility/cf7/CF7Backend.class.php:182 templates/list-optins.php:35
+#: compatibility/avada/AvadaFormOptions.class.php:370
+#: compatibility/cf7/CF7Backend.class.php:288 templates/list-optins.php:35
 #: templates/view-optin.php:30
 msgid "Category"
 msgstr "Kategorie"
 
-#: compatibility/avada/AvadaFormOptions.class.php:216
+#: compatibility/avada/AvadaFormOptions.class.php:372
 msgid "Select the category for the Opt-In."
-msgstr "Wählen Sie die Kategorie für das Opt-In."
+msgstr "Wähle die Kategorie für das Opt-In aus."
 
-#: compatibility/avada/AvadaFormOptions.class.php:223
-#: compatibility/cf7/CF7Backend.class.php:252
+#: compatibility/avada/AvadaFormOptions.class.php:379
+#: compatibility/cf7/CF7Backend.class.php:358
 msgid "Confirmation Page"
 msgstr "Bestätigungsseite"
 
-#: compatibility/avada/AvadaFormOptions.class.php:225
-#: compatibility/cf7/CF7Backend.class.php:262
+#: compatibility/avada/AvadaFormOptions.class.php:381
+#: compatibility/cf7/CF7Backend.class.php:368
 msgid ""
 "Select the page that should be displayed after the user clicks on the "
 "confirmation link"
 msgstr ""
-"Wählen Sie die Seite, die angezeigt werden soll, nachdem der Benutzer auf "
-"den Bestätigungslink geklickt hat"
+"Wähle die Seite aus, die angezeigt werden soll, nachdem der Benutzer auf den "
+"Bestätigungslink geklickt hat"
 
-#: compatibility/avada/AvadaFormOptions.class.php:232
-#: compatibility/cf7/CF7Backend.class.php:293
+#: compatibility/avada/AvadaFormOptions.class.php:388
+#: compatibility/cf7/CF7Backend.class.php:399
 msgid "To"
 msgstr "An"
 
-#: compatibility/avada/AvadaFormOptions.class.php:233
+#: compatibility/avada/AvadaFormOptions.class.php:389
 msgid ""
 "This field defines who will receive the Double-Opt-In mail. Use the \"Field "
 "Name\" defined for the User E-Mail."
 msgstr ""
-"In diesem Feld wird festgelegt, wer die Double-Opt-In-E-Mail erhalten soll. "
-"Verwenden Sie den für die Benutzer-E-Mail definierten \"Feldnamen\"."
+"Dieses Feld legt fest, wer die Double-Opt-In-E-Mail erhält. Verwende den für "
+"die E-Mail des Benutzers definierten \"Feldnamen\"."
 
-#: compatibility/avada/AvadaFormOptions.class.php:240
+#: compatibility/avada/AvadaFormOptions.class.php:396
 msgid "From E-Mail"
 msgstr "Absender-E-Mail"
 
-#: compatibility/avada/AvadaFormOptions.class.php:242
-#: compatibility/cf7/CF7Backend.class.php:330
+#: compatibility/avada/AvadaFormOptions.class.php:398
+#: compatibility/cf7/CF7Backend.class.php:436
 msgid ""
-"This field defines who will sent the mail. You can either enter the e-Mail "
-"(e.g.: your-email@yourdomain.de) or use a placeholder (e.g.: "
-"[_site_admin_email])."
+"This field defines who will sent the mail. You can either enter the e-Mail (e."
+"g.: your-email@yourdomain.de) or use a placeholder (e.g.: [_site_admin_email])."
 msgstr ""
-"Dieses Feld legt fest, an wen die E-Mail geschickt wird. Sie können entweder "
-"die e-Mail eingeben (z.B.: your-email@yourdomain.de) oder einen Platzhalter "
-"verwenden (z.B.: [_site_admin_email])."
+"Dieses Feld legt fest, wer die E-Mail sendet. Du kannst entweder die E-Mail-"
+"Adresse (z. B. your-email@yourdomain.de) eingeben oder einen Platzhalter "
+"verwenden (z. B. [_site_admin_email])."
 
-#: compatibility/avada/AvadaFormOptions.class.php:249
-#: compatibility/cf7/CF7Backend.class.php:338
+#: compatibility/avada/AvadaFormOptions.class.php:405
+#: compatibility/cf7/CF7Backend.class.php:444
 msgid "From Name"
-msgstr "Absender Name"
+msgstr "Absender-Name"
 
-#: compatibility/avada/AvadaFormOptions.class.php:251
+#: compatibility/avada/AvadaFormOptions.class.php:407
 msgid "This field defines the name for outgoing mails."
-msgstr "Dieses Feld definiert den Namen für ausgehende Mails."
+msgstr "Dieses Feld legt den Namen für ausgehende E-Mails fest."
 
-#: compatibility/avada/AvadaFormOptions.class.php:258
-#: compatibility/cf7/CF7Backend.class.php:355
+#: compatibility/avada/AvadaFormOptions.class.php:414
+#: compatibility/cf7/CF7Backend.class.php:461
 msgid "Subject"
 msgstr "Betreff"
 
-#: compatibility/avada/AvadaFormOptions.class.php:260
-#: compatibility/cf7/CF7Backend.class.php:364
+#: compatibility/avada/AvadaFormOptions.class.php:416
+#: compatibility/cf7/CF7Backend.class.php:470
 msgid ""
 "Enter a custom subject for the Double-Opt-In mail (e.g.: Please confirm your "
 "registration)."
 msgstr ""
-"Geben Sie einen benutzerdefinierten Betreff für die Double-Opt-In-Mail ein "
-"(z. B.: Bitte bestätigen Sie Ihre Registrierung)."
+"Gib einen benutzerdefinierten Betreff für die Double-Opt-In-E-Mail ein (z. B. "
+"Bitte bestätige deine Registrierung)."
 
-#: compatibility/avada/AvadaFormOptions.class.php:267
-#: compatibility/cf7/CF7Backend.class.php:372
+#: compatibility/avada/AvadaFormOptions.class.php:423
+#: compatibility/cf7/CF7Backend.class.php:478
 msgid "Template"
 msgstr "Vorlage"
 
-#: compatibility/avada/AvadaFormOptions.class.php:268
+#: compatibility/avada/AvadaFormOptions.class.php:424
 msgid "Pick the Template for your double opt-in Mail."
-msgstr "Wählen Sie die Vorlage für Ihre Double-Opt-In-Mail."
+msgstr "Wähle die Vorlage für deine Double-Opt-In-E-Mail aus."
 
-#: compatibility/avada/AvadaFormOptions.class.php:289
-#: compatibility/cf7/CF7Backend.class.php:443
+#: compatibility/avada/AvadaFormOptions.class.php:431
+#: compatibility/cf7/CF7Backend.class.php:549
 msgid "Message body"
-msgstr "E-Mail Nachricht"
+msgstr "Nachrichtentext"
 
-#: compatibility/avada/AvadaFormOptions.class.php:291
+#: compatibility/avada/AvadaFormOptions.class.php:433
 msgid ""
-"Enter the Message you want to sent to your customer. Do not forget to add "
-"the Double-Opt-In tag ([doubleoptinlink]) e.g.: <pre><code>&lt;a "
+"Enter the Message you want to sent to your customer. Do not forget to add the "
+"Double-Opt-In tag ([doubleoptinlink]) e.g.: <pre><code>&lt;a "
 "href=\"[doubleoptinlink]\"&gt;Confirm the registration&lt;/a&gt;</code></pre>"
 msgstr ""
-"Geben Sie die Nachricht ein, die Sie an Ihren Kunden senden möchten. "
-"Vergessen Sie nicht, den Double-Opt-In-Tag ([doubleoptinlink]) hinzuzufügen, "
-"z.B. <pre><code>&lt;a href=\"[doubleoptinlink]\"&gt;Bestätigen Sie die "
-"Registrierung&lt;/a&gt;</code></pre>"
+"Gib die Nachricht ein, die du an deine Kunden senden möchtest. Vergiss nicht, "
+"den Double-Opt-In-Tag ([doubleoptinlink]) hinzuzufügen, z.B. <pre><code>&lt;a "
+"href=\"[doubleoptinlink]\"&gt;Registrierung bestätigen&lt;/a&gt;</code></pre>"
 
-#: compatibility/cf7/CF7Backend.class.php:162
+#: compatibility/cf7/CF7Backend.class.php:268
 msgid "Opt-In Formular Settings"
-msgstr "Opt-In Formular Einstellungen"
+msgstr "Einstellungen für Opt-In-Formular"
 
-#: compatibility/cf7/CF7Backend.class.php:173 templates/list-optins.php:108
+#: compatibility/cf7/CF7Backend.class.php:279 templates/list-optins.php:108
 msgid "Yes"
 msgstr "Ja"
 
-#: compatibility/cf7/CF7Backend.class.php:175
-msgid ""
-"Enable this checkox to activate the Double-Opt-In Mail for this formular."
+#: compatibility/cf7/CF7Backend.class.php:281
+msgid "Enable this checkox to activate the Double-Opt-In Mail for this formular."
 msgstr ""
-"Aktivieren Sie dieses Kontrollkästchen, um die Double-Opt-In-Mail für dieses "
-"Formular zu aktivieren."
+"Aktiviere dieses Kästchen, um die Double-Opt-In-E-Mail für dieses Formular zu "
+"aktivieren."
 
-#: compatibility/cf7/CF7Backend.class.php:195 core/CategoryOptions.class.php:93
+#: compatibility/cf7/CF7Backend.class.php:301 core/CategoryOptions.class.php:192
 msgid "Please select"
-msgstr "Bitte wählen"
+msgstr "Bitte auswählen"
 
-#: compatibility/cf7/CF7Backend.class.php:211
+#: compatibility/cf7/CF7Backend.class.php:317
 msgid "Assign the Opt-In to a Category for an easier administration."
-msgstr ""
-"Weisen Sie das Opt-In einer Kategorie zu, um die Verwaltung zu erleichtern."
+msgstr "Weise das Opt-In einer Kategorie zu, um die Verwaltung zu erleichtern."
 
-#: compatibility/cf7/CF7Backend.class.php:219
+#: compatibility/cf7/CF7Backend.class.php:325
 msgid "Dynamic Condition"
-msgstr "Dynamischer Zustand"
+msgstr "Dynamische Bedingung"
 
-#: compatibility/cf7/CF7Backend.class.php:224
+#: compatibility/cf7/CF7Backend.class.php:330
 msgid "Enable the Opt-In only when the field "
-msgstr "Aktivieren Sie das Opt-In nur, wenn das Feld "
+msgstr "Aktiviere das Opt-In nur, wenn das Feld "
 
-#: compatibility/cf7/CF7Backend.class.php:227
+#: compatibility/cf7/CF7Backend.class.php:333
 msgid "Disabled"
 msgstr "Deaktiviert"
 
-#: compatibility/cf7/CF7Backend.class.php:244
+#: compatibility/cf7/CF7Backend.class.php:350
 msgid "has been filled/checked by the visitor."
-msgstr "vom Besucher ausgefüllt/geprüft worden ist."
+msgstr "vom Besucher ausgefüllt/angeklickt wurde."
 
-#: compatibility/cf7/CF7Backend.class.php:257
+#: compatibility/cf7/CF7Backend.class.php:363
 msgid "default"
 msgstr "Standard"
 
-#: compatibility/cf7/CF7Backend.class.php:289
+#: compatibility/cf7/CF7Backend.class.php:395
 msgid "Customize your Opt-In Mail"
-msgstr "Passen Sie Ihre Opt-In-Mail an"
+msgstr "Passe deine Opt-In-E-Mail an"
 
-#: compatibility/cf7/CF7Backend.class.php:302
+#: compatibility/cf7/CF7Backend.class.php:408
 msgid ""
 "This field defines who will receive the Double-Opt-In mail. Enter one of the "
 "following tags that represents the mail for the customer:"
 msgstr ""
-"In diesem Feld wird festgelegt, wer die Double-Opt-In E-Mail erhalten soll. "
-"Geben Sie einen der folgenden Tags ein, der die Post für den Kunden "
-"darstellt:"
+"Dieses Feld legt fest, wer die Double-Opt-In-E-Mail erhält. Gib einen der "
+"folgenden Tags ein, der die E-Mail für den Kunden repräsentiert:"
 
-#: compatibility/cf7/CF7Backend.class.php:321
+#: compatibility/cf7/CF7Backend.class.php:427
 msgid "From"
 msgstr "Von"
 
-#: compatibility/cf7/CF7Backend.class.php:347
+#: compatibility/cf7/CF7Backend.class.php:453
 msgid "This field defines the name of the sender (e.g. Max Mustermann)."
-msgstr ""
-"In diesem Feld wird der Name des Absenders angegeben (z.B. Max Mustermann)."
+msgstr "Dieses Feld legt den Namen des Absenders fest (z. B. Max Mustermann)."
 
-#: compatibility/cf7/CF7Backend.class.php:452
+#: compatibility/cf7/CF7Backend.class.php:558
 msgid ""
-"Enter the Message you want to sent to your customer. Do not forget to add "
-"the Double-Opt-In tag ([doubleoptinlink]) e.g.:"
+"Enter the Message you want to sent to your customer. Do not forget to add the "
+"Double-Opt-In tag ([doubleoptinlink]) e.g.:"
 msgstr ""
-"Geben Sie die Nachricht ein, die Sie an Ihren Kunden senden möchten. "
-"Vergessen Sie nicht, das Double-Opt-In-Tag ([doubleoptinlink]) hinzuzufügen, "
-"z. B.:"
+"Gib die Nachricht ein, die du an deine Kunden senden möchtest. Vergiss nicht, "
+"den Double-Opt-In-Tag ([doubleoptinlink]) hinzuzufügen, z. B.:"
 
-#: compatibility/cf7/CF7Backend.class.php:458
+#: compatibility/cf7/CF7Backend.class.php:564
 msgid "These placeholders are available for the opt-in Message body: "
-msgstr ""
-"Diese Platzhalter sind für den Textkörper der Opt-in-Nachricht verfügbar "
+msgstr "Diese Platzhalter sind für den Opt-In-Nachrichtentext verfügbar: "
 
-#: core/Ajax.class.php:54
+#: core/Ajax.class.php:128
 msgid "Ooops!"
-msgstr "Uuups!"
+msgstr "Hoppla!"
 
-#: core/Ajax.class.php:56
+#: core/Ajax.class.php:130
 msgid "Something went wrong. The given DOI wasn't found. Maybe it got removed?"
 msgstr ""
-"Etwas ist schief gelaufen. Die angegebene DOI wurde nicht gefunden. "
-"Vielleicht wurde sie entfernt?"
+"Etwas ist schiefgelaufen. Der angegebene DOI wurde nicht gefunden. Wurde er "
+"vielleicht entfernt?"
 
-#: core/Ajax.class.php:84 templates/view-optin.php:49
+#: core/Ajax.class.php:160 templates/view-optin.php:49
 msgid "Delete DOI"
 msgstr "DOI löschen"
 
-#: core/Ajax.class.php:86 templates/list-optins.php:62
+#: core/Ajax.class.php:162 templates/list-optins.php:62
 msgid "Details"
 msgstr "Details"
 
-#: core/Ajax.class.php:91 core/Ajax.class.php:155 templates/view-optin.php:54
+#: core/Ajax.class.php:167 core/Ajax.class.php:201 templates/view-optin.php:54
 #: templates/view-optin.php:138 templates/view-optin.php:170
 msgid "Key"
 msgstr "Schlüssel"
 
-#: core/Ajax.class.php:92 core/Ajax.class.php:156 templates/view-optin.php:55
+#: core/Ajax.class.php:168 core/Ajax.class.php:202 templates/view-optin.php:55
 #: templates/view-optin.php:139 templates/view-optin.php:171
 msgid "Value"
 msgstr "Wert"
 
-#: core/Ajax.class.php:96 templates/list-optins.php:26
-#: templates/view-optin.php:59 ui/UICategories.class.php:112
+#: core/Ajax.class.php:171 templates/list-optins.php:26
+#: templates/view-optin.php:59 ui/UICategories.class.php:179
 msgid "ID"
 msgstr "ID"
 
-#: core/Ajax.class.php:104 templates/view-optin.php:67
+#: core/Ajax.class.php:175 templates/view-optin.php:67
 msgid "CF7 Form ID"
 msgstr "CF7 Formular-ID"
 
-#: core/Ajax.class.php:112 templates/list-optins.php:44
-#: templates/view-optin.php:83 ui/UICategories.class.php:118
+#: core/Ajax.class.php:179 templates/list-optins.php:44
+#: templates/view-optin.php:83 ui/UICategories.class.php:185
 msgid "Registration Date"
 msgstr "Registrierungsdatum"
 
-#: core/Ajax.class.php:122 templates/view-optin.php:93
+#: core/Ajax.class.php:183 templates/view-optin.php:93
 msgid "Registration IP"
-msgstr "Verwendete IP-Adresse bei der Registrierung"
+msgstr "Registrierungs-IP"
 
-#: core/Ajax.class.php:130 templates/view-optin.php:101
+#: core/Ajax.class.php:187 templates/view-optin.php:101
 msgid "Confirmation Date"
 msgstr "Bestätigungsdatum"
 
-#: core/Ajax.class.php:142 templates/view-optin.php:113
+#: core/Ajax.class.php:193 templates/view-optin.php:113
 msgid "Confirmation IP"
-msgstr "Verwendete IP-Adresse bei der Bestätigung"
+msgstr "Bestätigungs-IP"
 
-#: core/Ajax.class.php:152 templates/view-optin.php:135
+#: core/Ajax.class.php:198 templates/view-optin.php:135
 msgid "Form Fields"
 msgstr "Formularfelder"
 
-#: core/Category.class.php:115 core/Category.class.php:151
-#: core/OptIn.class.php:233 core/OptIn.class.php:264 core/OptIn.class.php:295
+#: core/Category.class.php:151 core/Category.class.php:213
+#: core/OptIn.class.php:337 core/OptIn.class.php:393 core/OptIn.class.php:449
 msgid "/"
 msgstr "/"
 
-#: core/CategoryOptions.class.php:110
+#: core/CategoryOptions.class.php:229
 msgid "Change Category to: "
-msgstr "Kategorie ändern in "
+msgstr "Kategorie ändern zu: "
 
-#: core/CategoryOptions.class.php:113 ui/UICategoriesView.class.php:169
-#: ui/UIOptinView.class.php:161
+#: core/CategoryOptions.class.php:246 ui/UICategoriesView.class.php:279
+#: ui/UIOptinView.class.php:274
 msgid "Update"
 msgstr "Aktualisieren"
 
-#: core/OptIn.class.php:884
+#: core/OptIn.class.php:1846
 msgid "Deleted"
 msgstr "Gelöscht"
 
-#: core/OptInLimitFilter.class.php:72
+#: core/OptInLimitFilter.class.php:114
 msgid "Show: "
 msgstr "Anzeigen: "
 
-#: core/OptInLimitFilter.class.php:75
+#: core/OptInLimitFilter.class.php:130
 msgid "Show"
 msgstr "Anzeigen"
 
-#: core/OptInSearchFilter.class.php:46
+#: core/OptInSearchFilter.class.php:68
 msgid "Search: "
-msgstr "Suche: "
+msgstr "Suchen: "
 
-#: core/OptInSearchFilter.class.php:49
+#: core/OptInSearchFilter.class.php:71
 msgid "Search"
-msgstr "Suche"
+msgstr "Suchen"
 
-#: core/UIPageForm.class.php:33
+#: core/UIPageForm.class.php:64
 msgid "Settings updated"
 msgstr "Einstellungen aktualisiert"
 
-#: core/UIPageForm.class.php:107
+#: core/UIPageForm.class.php:190
 msgid "Save"
 msgstr "Speichern"
+
+#: core/review.php:53
+#, php-format
+msgid ""
+"<strong>Double Opt-In for WordPress</strong> has already confirmed <strong>%d "
+"email subscriptions</strong>. Would you support us with a quick review? ❤️"
+msgstr ""
+"<strong>Double Opt-In for WordPress</strong> hat bereits <strong>%d E-Mail-"
+"Abonnements</strong> bestätigt. Würdest du uns mit einer kurzen Bewertung "
+"unterstützen? ❤️"
+
+#: core/review.php:63
+msgid "Leave a review now"
+msgstr "Jetzt bewerten"
+
+#: core/review.php:67
+msgid "Remind me later"
+msgstr "Später erinnern"
+
+#: core/review.php:71
+msgid "Don’t ask again"
+msgstr "Nicht mehr fragen"
 
 #: templates/list-optins.php:29 templates/optout-list.php:20
 msgid "Hash"
@@ -335,13 +350,13 @@ msgstr "E-Mail"
 
 #: templates/list-optins.php:38
 msgid "Form ID"
-msgstr "Formular ID"
+msgstr "Formular-ID"
 
 #: templates/list-optins.php:41
 msgid "Confirmed ? "
 msgstr "Bestätigt? "
 
-#: templates/list-optins.php:60 ui/UICategories.class.php:134
+#: templates/list-optins.php:60 ui/UICategories.class.php:206
 msgid "Show details"
 msgstr "Details anzeigen"
 
@@ -399,11 +414,11 @@ msgstr "&infin;"
 
 #: templates/optout-list.php:69
 msgid "Opt-Out now!"
-msgstr "Opt-Out jetzt!"
+msgstr "Jetzt abmelden!"
 
 #: templates/optout-list.php:79
 msgid "The date indicates when your personal data will be deleted."
-msgstr "Das Datum gibt an, wann Ihre personenbezogenen Daten gelöscht werden."
+msgstr "Das Datum gibt an, wann deine personenbezogenen Daten gelöscht werden."
 
 #: templates/optout-list.php:82
 #, php-format
@@ -411,8 +426,8 @@ msgid ""
 "Please note that even with manual opt-out, your data will be stored. Please "
 "contact the administrator to delete your personal data: %s."
 msgstr ""
-"Bitte beachten Sie, dass Ihre Daten auch bei manueller Abmeldung gespeichert "
-"werden. Bitte wenden Sie sich an den Administrator, um Ihre persönlichen "
+"Bitte beachte, dass deine Daten auch bei einer manuellen Abmeldung gespeichert "
+"bleiben. Wende dich bitte an den Administrator, um deine personenbezogenen "
 "Daten zu löschen: %s."
 
 #: templates/optout-list.php:84
@@ -421,7 +436,7 @@ msgid ""
 "Please note that even with manual opt-out, your data will only be deleted in "
 "%d %s."
 msgstr ""
-"Bitte beachten Sie, dass Ihre Daten auch bei manuellem Opt-out nur in %d %s "
+"Bitte beachte, dass deine Daten auch bei manueller Abmeldung erst in %d %s "
 "gelöscht werden."
 
 #: templates/view-optin.php:175
@@ -434,14 +449,13 @@ msgstr "Formular"
 
 #: templates/view-optin.php:199
 msgid ""
-"The data above was collected by the following form used from the visitor. "
-"The data has been saved as plain text. You can copy the plain content to a "
-"html file to see the original formular."
+"The data above was collected by the following form used from the visitor. The "
+"data has been saved as plain text. You can copy the plain content to a html "
+"file to see the original formular."
 msgstr ""
 "Die oben genannten Daten wurden mit dem folgenden Formular vom Besucher "
-"erhoben. Die Daten wurden als reiner Text gespeichert. Sie können den "
-"einfachen Inhalt in eine Html-Datei kopieren, um das Originalformular zu "
-"sehen."
+"erhoben. Die Daten wurden als reiner Text gespeichert. Du kannst den einfachen "
+"Inhalt in eine HTML-Datei kopieren, um das Originalformular zu sehen."
 
 #: templates/view-optin.php:203 templates/view-optin.php:221
 msgid "HTML:"
@@ -449,312 +463,327 @@ msgstr "HTML:"
 
 #: templates/view-optin.php:215
 msgid "Opt-In Mail"
-msgstr "Opt-In E-Mail"
+msgstr "Opt-In-E-Mail"
 
 #: templates/view-optin.php:217
 msgid ""
 "The following Opt-In mail has been submitted to the visitor to get the "
-"confirmation. The data has been saved as plain text. Depending on the form "
-"it may contain html content."
+"confirmation. The data has been saved as plain text. Depending on the form it "
+"may contain html content."
 msgstr ""
-"Die folgende Opt-In-Mail wurde an den Besucher gesendet, um die Bestätigung "
+"Die folgende Opt-In-E-Mail wurde an den Besucher gesendet, um die Bestätigung "
 "zu erhalten. Die Daten wurden als reiner Text gespeichert. Je nach Formular "
 "kann sie auch HTML-Inhalte enthalten."
 
-#: ui/UICategories.class.php:24 ui/UICategories.class.php:91
+#: ui/UICategories.class.php:26 ui/UICategories.class.php:146
 msgid "Categories"
 msgstr "Kategorien"
 
-#: ui/UICategories.class.php:34
+#: ui/UICategories.class.php:43
 msgid "Category deleted"
 msgstr "Kategorie gelöscht"
 
-#: ui/UICategories.class.php:37
+#: ui/UICategories.class.php:49
 msgid "Category not-deleted"
-msgstr "Kategorie nicht-gelöscht"
+msgstr "Kategorie nicht gelöscht"
 
-#: ui/UICategories.class.php:115
+#: ui/UICategories.class.php:182
 msgid "Name"
 msgstr "Name"
 
-#: ui/UICategories.class.php:121
+#: ui/UICategories.class.php:188
 msgid "Update Date"
 msgstr "Aktualisierungsdatum"
 
-#: ui/UICategories.class.php:147
+#: ui/UICategories.class.php:219
 msgid "_"
 msgstr "_"
 
-#: ui/UICategories.class.php:148
+#: ui/UICategories.class.php:220
 msgid "Delete"
 msgstr "Löschen"
 
-#: ui/UICategories.class.php:169
+#: ui/UICategories.class.php:256
 msgid "New Category:"
 msgstr "Neue Kategorie:"
 
-#: ui/UICategories.class.php:176 ui/UICategoriesView.class.php:158
+#: ui/UICategories.class.php:263 ui/UICategoriesView.class.php:265
 msgid "Please enter the Name of the Categorie"
-msgstr "Bitte geben Sie den Namen der Kategorie ein"
+msgstr "Bitte gib den Namen der Kategorie ein"
 
-#: ui/UICategories.class.php:178 ui/UICategoriesView.class.php:160
+#: ui/UICategories.class.php:265 ui/UICategoriesView.class.php:267
 msgid "Enter the name of the Categorie and submit."
-msgstr "Geben Sie den Namen der Kategorie ein und bestätigen Sie."
+msgstr "Gib den Namen der Kategorie ein und bestätige."
 
-#: ui/UICategories.class.php:187
+#: ui/UICategories.class.php:277
 msgid "Add"
 msgstr "Hinzufügen"
 
-#: ui/UICategories.class.php:206
+#: ui/UICategories.class.php:313
 msgid "Please enter a valid name for the categorie."
-msgstr "Bitte geben Sie einen gültigen Namen für die Kategorie ein."
+msgstr "Bitte gib einen gültigen Namen für die Kategorie ein."
 
-#: ui/UICategories.class.php:215
+#: ui/UICategories.class.php:329
 msgid "New Category added"
 msgstr "Neue Kategorie hinzugefügt"
 
-#: ui/UICategories.class.php:217
+#: ui/UICategories.class.php:336
 msgid "Something went wrong"
-msgstr "Leider ist ein Fehler aufgetreten"
+msgstr "Ein Fehler ist aufgetreten"
 
-#: ui/UICategoriesView.class.php:22
+#: ui/UICategoriesView.class.php:26
 msgid "Category View"
-msgstr "Kategorie"
+msgstr "Kategorie-Ansicht"
 
-#: ui/UICategoriesView.class.php:57
+#: ui/UICategoriesView.class.php:85
+#, fuzzy
+#| msgid "Category not-deleted"
+msgid "Category name cannot be empty."
+msgstr "Der Kategoriename darf nicht leer sein."
+
+#: ui/UICategoriesView.class.php:96
 msgid "Category updated"
 msgstr "Kategorie aktualisiert"
 
-#: ui/UICategoriesView.class.php:59
+#: ui/UICategoriesView.class.php:101
 msgid "Category update failed"
 msgstr "Aktualisierung der Kategorie fehlgeschlagen"
 
-#: ui/UICategoriesView.class.php:119
+#: ui/UICategoriesView.class.php:195
 msgid "Category: "
 msgstr "Kategorie: "
 
-#: ui/UICategoriesView.class.php:149
+#: ui/UICategoriesView.class.php:256
 msgid "Edit Category:"
 msgstr "Kategorie bearbeiten:"
 
-#: ui/UIDashboard.class.php:25
+#: ui/UIDashboard.class.php:33
 msgid "Dashboard"
-msgstr ""
+msgstr "Dashboard"
 
-#: ui/UIDashboard.class.php:61
+#: ui/UIDashboard.class.php:105
 msgid "The given DOI has been removed."
 msgstr "Der angegebene DOI wurde entfernt."
 
-#: ui/UIDashboard.class.php:64
+#: ui/UIDashboard.class.php:111
 msgid "Couldn't delete the DOI, please try again later."
 msgstr ""
-"Die DOI konnte nicht gelöscht werden, bitte versuchen Sie es später noch "
-"einmal."
+"Die DOI konnte nicht gelöscht werden, bitte versuch es später noch einmal."
 
-#: ui/UIDashboard.class.php:110
+#: ui/UIDashboard.class.php:202
 msgid "Latest Opt-ins"
-msgstr "Letzte Opt-ins"
+msgstr "Neueste Opt-ins"
 
-#: ui/UIDashboard.class.php:127 ui/UIDatabase.class.php:108
-#: ui/UISettings.class.php:144
+#: ui/UIDashboard.class.php:231 ui/UIDatabase.class.php:197
+#: ui/UISettings.class.php:204
 msgid "Hint:"
 msgstr "Hinweis:"
 
-#: ui/UIDashboard.class.php:130 ui/UIDatabase.class.php:111
+#: ui/UIDashboard.class.php:234 ui/UIDatabase.class.php:200
 msgid ""
-"In the table on the left side, you'll find an list containing all Opt-Ins "
-"and the required information from your customers. Click on the hash to open "
+"In the table on the left side, you'll find an list containing all Opt-Ins and "
+"the required information from your customers. Click on the hash to open "
 "aditional informations about the form and the user data. All unconfirmed opt-"
 "ins will be deleted after 7 days."
 msgstr ""
-"In der Tabelle auf der linken Seite finden Sie eine Liste mit allen Opt-Ins "
-"und den benötigten Informationen Ihrer Kunden. Klicken Sie auf die Raute, um "
-"zusätzliche Informationen über das Formular und die Benutzerdaten zu "
-"erhalten. Alle unbestätigten Opt-Ins werden nach 7 Tagen gelöscht."
+"In der Tabelle auf der linken Seite findest du eine Liste mit allen Opt-ins "
+"und den benötigten Informationen deiner Kunden. Klicke auf den Hash, um "
+"zusätzliche Informationen über das Formular und die Benutzerdaten zu erhalten. "
+"Alle unbestätigten Opt-ins werden nach 7 Tagen gelöscht."
 
-#: ui/UIDashboard.class.php:135
+#: ui/UIDashboard.class.php:239
 msgid "Hooks:"
-msgstr "WordPress Hooks:"
+msgstr "Hooks:"
 
-#: ui/UIDashboard.class.php:138
+#: ui/UIDashboard.class.php:242
 msgid ""
 "You can use the following hooks to adjust the Opt-In to your requirements."
 msgstr ""
-"Sie können die folgenden Hooks verwenden, um das Opt-In an Ihre "
-"Anforderungen anzupassen."
+"Du kannst die folgenden Hooks verwenden, um das Opt-In an deine Anforderungen "
+"anzupassen."
 
-#: ui/UIDashboard.class.php:141
+#: ui/UIDashboard.class.php:245
 msgid ""
-"An Opt-in link has been called which is already confirmed or has been "
-"deleted."
+"An Opt-in link has been called which is already confirmed or has been deleted."
 msgstr ""
-"Es wurde ein Opt-in-Link aufgerufen, der bereits bestätigt ist oder gelöscht "
-"wurde."
+"Ein Opt-in-Link wurde aufgerufen, der bereits bestätigt oder gelöscht wurde."
 
-#: ui/UIDashboard.class.php:153
+#: ui/UIDashboard.class.php:257
 msgid "An Opt-in link has been called but not yet updated the database."
 msgstr ""
 "Ein Opt-in-Link wurde aufgerufen, aber noch nicht in der Datenbank "
 "aktualisiert."
 
-#: ui/UIDashboard.class.php:165
-msgid ""
-"An Opt-in link has been called and the database has been updated already."
+#: ui/UIDashboard.class.php:269
+msgid "An Opt-in link has been called and the database has been updated already."
 msgstr ""
-"Ein Opt-in-Link wurde aufgerufen und die Datenbank wurde bereits "
-"aktualisiert."
+"Ein Opt-in-Link wurde aufgerufen und die Datenbank wurde bereits aktualisiert."
 
-#: ui/UIDatabase.class.php:23 ui/UIDatabase.class.php:64
+#: ui/UIDatabase.class.php:27 ui/UIDatabase.class.php:133
 msgid "Database"
 msgstr "Datenbank"
 
-#: ui/UIDatabase.class.php:41
+#: ui/UIDatabase.class.php:72
 msgid "Database cleaned."
 msgstr "Datenbank bereinigt."
 
-#: ui/UIDatabase.class.php:54
+#: ui/UIDatabase.class.php:105
 msgid "Database reset finished."
-msgstr "Zurücksetzen der Datenbank abgeschlossen."
+msgstr "Datenbank-Reset abgeschlossen."
 
-#: ui/UIDatabase.class.php:72
+#: ui/UIDatabase.class.php:143
 msgid "Clean Database"
 msgstr "Datenbank leeren"
 
-#: ui/UIDatabase.class.php:76
+#: ui/UIDatabase.class.php:147
 msgid "Clean All"
-msgstr "Alle entfernen"
+msgstr "Alles leeren"
 
-#: ui/UIDatabase.class.php:78
+#: ui/UIDatabase.class.php:149
 msgid "Clean Confirmed"
-msgstr "Entferne alle bestätigten Opt-Ins"
+msgstr "Bestätigte leeren"
 
-#: ui/UIDatabase.class.php:80
+#: ui/UIDatabase.class.php:151
 msgid "Clean Unconfirmed"
-msgstr "Entferne alle unbestätigten Opt-Ins"
+msgstr "Unbestätigte leeren"
 
-#: ui/UIDatabase.class.php:82
-msgid ""
-"Make sure you backup your database before clicking one of these buttons."
+#: ui/UIDatabase.class.php:153
+msgid "Make sure you backup your database before clicking one of these buttons."
 msgstr ""
-"Stellen Sie sicher, dass Sie Ihre Datenbank sichern, bevor Sie auf eine "
-"dieser Schaltflächen klicken."
+"Stelle sicher, dass du deine Datenbank sicherst, bevor du auf eine dieser "
+"Schaltflächen klickst."
 
-#: ui/UIDatabase.class.php:88
+#: ui/UIDatabase.class.php:159
 msgid "Reset Database"
 msgstr "Datenbank zurücksetzen"
 
-#: ui/UIDatabase.class.php:92
+#: ui/UIDatabase.class.php:163
 msgid "Reset"
 msgstr "Zurücksetzen"
 
-#: ui/UIDatabase.class.php:94
+#: ui/UIDatabase.class.php:165
 msgid ""
 "Make sure you backup your database before clicking one of these buttons. If "
 "you click this button, all Opt-Ins will be deleted."
 msgstr ""
-"Stellen Sie sicher, dass Sie Ihre Datenbank sichern, bevor Sie auf eine "
-"dieser Schaltflächen klicken. Wenn Sie auf diese Schaltfläche klicken, "
-"werden alle Opt-Ins gelöscht."
+"Stelle sicher, dass du deine Datenbank sicherst, bevor du auf eine dieser "
+"Schaltflächen klickst. Wenn du auf diese Schaltfläche klickst, werden alle Opt-"
+"ins gelöscht."
 
-#: ui/UIOptinView.class.php:24
+#: ui/UIOptinView.class.php:27
 msgid "OptIn View"
-msgstr ""
+msgstr "Opt-In-Ansicht"
 
-#: ui/UIOptinView.class.php:31
+#: ui/UIOptinView.class.php:41
 msgid "Opt-In deleted"
 msgstr "Opt-In gelöscht"
 
-#: ui/UIOptinView.class.php:34
+#: ui/UIOptinView.class.php:47
 msgid "Opt-In not-deleted"
-msgstr "Opt-In nicht-gelöscht"
+msgstr "Opt-In nicht gelöscht"
 
-#: ui/UIOptinView.class.php:80
+#: ui/UIOptinView.class.php:119
 msgid "Opt-In: "
-msgstr "Opt-In "
+msgstr "Opt-In: "
 
-#: ui/UIOptinView.class.php:132
+#: ui/UIOptinView.class.php:187
+msgid "Opt-In updated successfully."
+msgstr "Opt-In erfolgreich aktualisiert."
+
+#: ui/UIOptinView.class.php:192
+#, fuzzy
+#| msgid "Category update failed"
+msgid "Opt-In update failed."
+msgstr "Opt-In-Aktualisierung fehlgeschlagen."
+
+#: ui/UIOptinView.class.php:238
 msgid "Edit Opt-In:"
 msgstr "Opt-In bearbeiten:"
 
-#: ui/UIOptinView.class.php:138
+#: ui/UIOptinView.class.php:244
 msgid "Category:"
 msgstr "Kategorie:"
 
-#: ui/UIOptinView.class.php:152
+#: ui/UIOptinView.class.php:262
 msgid "Select the category to assign the Opt-In."
-msgstr "Wählen Sie die Kategorie aus, der das Opt-In zugewiesen werden soll."
+msgstr "Wähle die Kategorie aus, der das Opt-In zugewiesen werden soll."
 
-#: ui/UIOptinView.class.php:167
+#: ui/UIOptinView.class.php:280
 msgid "Opt-In:"
 msgstr "Opt-In:"
 
-#: ui/UIOptinView.class.php:172
+#: ui/UIOptinView.class.php:285
 msgid "Link:"
 msgstr "Link:"
 
-#: ui/UISettings.class.php:23 ui/UISettings.class.php:46
+#: ui/UISettings.class.php:27 ui/UISettings.class.php:60
 msgid "Settings"
 msgstr "Einstellungen"
 
-#: ui/UISettings.class.php:51
+#: ui/UISettings.class.php:44
+msgid "never"
+msgstr "nie"
+
+#: ui/UISettings.class.php:65
 msgid "Delete Opt-Ins"
 msgstr "Opt-Ins löschen"
 
-#: ui/UISettings.class.php:75
+#: ui/UISettings.class.php:91
 msgid ""
-"Select the period of time after which all data will be deleted "
-"automatically. As for the european GDPR it is recommend to use the smallest "
-"period of time as possible."
+"Select the period of time after which all data will be deleted automatically. "
+"As for the european GDPR it is recommend to use the smallest period of time as "
+"possible."
 msgstr ""
-"Wählen Sie die Zeitspanne, nach der alle Daten automatisch gelöscht werden. "
-"Im Hinblick auf die europäische Datenschutz-Grundverordnung wird empfohlen, "
-"den kleinstmöglichen Zeitraum zu wählen."
+"Wähle den Zeitraum aus, nach dem alle Daten automatisch gelöscht werden. Im "
+"Hinblick auf die europäische DSGVO wird empfohlen, den kleinstmöglichen "
+"Zeitraum zu verwenden."
 
-#: ui/UISettings.class.php:82
+#: ui/UISettings.class.php:98
 msgid "Delete unconfirmed Opt-Ins"
 msgstr "Unbestätigte Opt-Ins löschen"
 
-#: ui/UISettings.class.php:105
+#: ui/UISettings.class.php:123
 msgid ""
 "Select the period of time after which all unconfirmed data will be deleted "
 "automatically. As for the european GDPR it is recommend to use the smallest "
 "period of time as possible."
 msgstr ""
-"Wählen Sie die Zeitspanne, nach der alle unbestätigten Daten automatisch "
-"gelöscht werden. Im Hinblick auf die europäische Datenschutzgrundverordnung "
-"(GDPR) wird empfohlen, den kleinstmöglichen Zeitraum zu wählen."
+"Wähle den Zeitraum aus, nach dem alle unbestätigten Daten automatisch gelöscht "
+"werden. Im Hinblick auf die europäische DSGVO wird empfohlen, den "
+"kleinstmöglichen Zeitraum zu verwenden."
 
-#: ui/UISettings.class.php:112
-msgid "Support Forge12 Double Opt-in: "
-msgstr "Support Forge12 Double Opt-In: "
+#: ui/UISettings.class.php:130
+msgid "Telemetry"
+msgstr "Telemetrie"
 
-#: ui/UISettings.class.php:117
+#: ui/UISettings.class.php:145
 msgid "On"
 msgstr "An"
 
-#: ui/UISettings.class.php:118
+#: ui/UISettings.class.php:146
 msgid "Off"
 msgstr "Aus"
 
-#: ui/UISettings.class.php:121
+#: ui/UISettings.class.php:155
 msgid ""
-"The Footer will contain a noscript referral to support Forge12 Double Opt-in."
+"Enable this option to allow anonymous telemetry data to be sent. This helps us "
+"improve and develop the plugin."
 msgstr ""
-"Die Fußzeile enthält einen noscript-Verweis zur Unterstützung von Forge12 "
-"Double Opt-in."
+"Aktiviere diese Option, um die Übermittlung anonymer Telemetriedaten zu "
+"erlauben. Dies hilft uns, das Plugin zu verbessern und weiterzuentwickeln."
 
-#: ui/UISettings.class.php:147
+#: ui/UISettings.class.php:207
 msgid ""
-"In the table on the left side, you'll find an list global settings. They "
-"will affect all forms using the double opt-in."
+"In the table on the left side, you'll find an list global settings. They will "
+"affect all forms using the double opt-in."
 msgstr ""
-"In der Tabelle auf der linken Seite finden Sie eine Liste mit globalen "
+"In der Tabelle auf der linken Seite findest du eine Liste mit globalen "
 "Einstellungen. Sie wirken sich auf alle Formulare aus, die das Double-Opt-In "
 "verwenden."
 
 #. Plugin Name of the plugin/theme
 msgid "Double Opt-In (Contact Form 7, Avada) - GDPR Ready"
-msgstr "Doppeltes Opt-In (Contact Form 7, Avada) - DSGVO"
+msgstr "Double Opt-In (Contact Form 7, Avada) - DSGVO-konform"
 
 #. Plugin URI of the plugin/theme
 msgid ""
@@ -769,8 +798,8 @@ msgid ""
 "This plugin allows you to add a double OptIn System to your Contact Form 7 & "
 "Avada Forms."
 msgstr ""
-"Dieses Plugin ermöglicht es Ihnen, ein Double OptIn System zu Ihren Contact "
-"Form 7 & Avada Forms hinzuzufügen."
+"Dieses Plugin ermöglicht es dir, ein Double-Opt-In-System zu deinen Contact "
+"Form 7 & Avada Formularen hinzuzufügen."
 
 #. Author of the plugin/theme
 msgid "Forge12 Interactive GmbH"
@@ -780,8 +809,18 @@ msgstr "Forge12 Interactive GmbH"
 msgid "https://www.forge12.com"
 msgstr "https://www.forge12.com"
 
+#~ msgid "Support Forge12 Double Opt-in: "
+#~ msgstr "Unterstütze Forge12 Double Opt-In: "
+
+#~ msgid ""
+#~ "The Footer will contain a noscript referral to support Forge12 Double Opt-"
+#~ "in."
+#~ msgstr ""
+#~ "Die Fußzeile enthält einen Noscript-Verweis, um Forge12 Double Opt-In zu "
+#~ "unterstützen."
+
 #~ msgid "Opt-Ins"
 #~ msgstr "Opt-Ins"
 
 #~ msgid "Export as CSV"
-#~ msgstr "Als CSV-Datei exportieren"
+#~ msgstr "Als CSV exportieren"

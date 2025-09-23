@@ -1,6 +1,10 @@
 <?php
 
 namespace forge12\contactform7\CF7DoubleOptIn {
+
+	use Forge12\Shared\Logger;
+	use Forge12\Shared\LoggerInterface;
+
 	if ( ! defined( 'ABSPATH' ) ) {
 		exit;
 	}
@@ -11,11 +15,11 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 	 * Description: This plugin allows you to add a double OptIn System to your Contact Form 7 & Avada Forms.
 	 * Text Domain: double-opt-in
 	 * Domain Path: /languages
-	 * Version: 3.0.72
+	 * Version: 3.1.0
 	 * Author: Forge12 Interactive GmbH
 	 * Author URI: https://www.forge12.com
 	 */
-	define( 'FORGE12_OPTIN_VERSION', '3.0.72' );
+	define( 'FORGE12_OPTIN_VERSION', '3.1.0' );
 	define( 'FORGE12_OPTIN_SLUG', 'f12-cf7-doubleoptin' );
 	define( 'FORGE12_OPTIN_BASENAME', plugin_basename( __FILE__ ) );
 
@@ -23,7 +27,11 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 	/**
 	 * Dependencies
 	 */
-	require_once('core/Debug.php');
+	require_once( 'logger/logger.php' );
+	require_once('core/helpers/uuid.php');
+	require_once( 'core/telemetry.php' );
+	require_once( 'core/review.php' );
+	require_once( 'core/cron.php' );
 	require_once( 'core/BaseController.class.php' );
 
 	require_once( 'OnActivation.php' );
@@ -48,7 +56,6 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 	require_once( 'core/Category.class.php' );
 	require_once( 'core/CategoryOptions.class.php' );
 	require_once( 'core/Pagination.class.php' );
-	require_once( 'core/Support.class.php' );
 
 	/**
 	 * Class CF7DoubleOptIn
@@ -57,6 +64,7 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 	 * @package forge12\contactform7
 	 */
 	class CF7DoubleOptIn {
+		private LoggerInterface $logger;
 		/**
 		 * @var CF7DoubleOptIn|Null
 		 */
@@ -102,81 +110,144 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 		 * @formatter:on
 		 */
 		public function getParameter( $postID ) {
+			$this->get_logger()->debug( 'Fetching parameters', [
+				'plugin'  => 'double-opt-in',
+				'class'   => __CLASS__,
+				'method'  => __METHOD__,
+				'post_id' => $postID,
+			] );
 
 			$data = [
-				'enable'          => 0,
-				'sender'          => get_bloginfo( 'admin_email' ),
-				'sender_name'     => '',
-				'subject'         => '',
-				'body'            => '',
-				'recipient'       => '',
-				'page'            => - 1,
-				'conditions'      => 'disabled',
-				'template'        => '',
-				'category'        => 0,
+				'enable'      => 0,
+				'sender'      => get_bloginfo( 'admin_email' ),
+				'sender_name' => '',
+				'subject'     => '',
+				'body'        => '',
+				'recipient'   => '',
+				'page'        => - 1,
+				'conditions'  => 'disabled',
+				'template'    => '',
+				'category'    => 0,
 			];
 
-			/**
-			 * DOI Parameter
-			 *
-			 * Filters the parameter for the DOI. This hook allows developers
-			 * to alter DOI fields.
-			 *
-			 * @param array $data Additional Fields
-			 *
-			 * @since 1.0.0
-			 */
 			$data = apply_filters( 'f12_cf7_doubleoptin_get_parameter', $data );
 
 			if ( ! $postID ) {
+				$this->get_logger()->debug( 'No postID provided, returning defaults', [
+					'plugin' => 'double-opt-in',
+				] );
+
 				return $data;
 			}
 
 			$options = get_post_meta( $postID, 'f12-cf7-doubleoptin', true );
 
 			if ( ! $options ) {
+				$this->get_logger()->debug( 'No options found for postID, returning defaults', [
+					'plugin'  => 'double-opt-in',
+					'post_id' => $postID,
+				] );
+
 				return $data;
 			}
 
+			$this->get_logger()->debug( 'Options merged with defaults', [
+				'plugin'  => 'double-opt-in',
+				'post_id' => $postID,
+			] );
+
 			return array_merge( $data, $options );
 		}
+
 
 		/**
 		 * Private constructor to prevent direct instantiation.
 		 */
 		private function __construct() {
-			load_plugin_textdomain( 'double-opt-in', false, dirname( plugin_basename( __FILE__ ) ) . '/languages' );
-			/**
-			 * DOI INIT
-			 *
-			 * Run custom actions after the DOI has been initialized
-			 *
-			 * @param CF7DoubleOptIn $this
-			 *
-			 * @since 3.0.0
-			 */
-			do_action( 'f12_cf7_doubleoptin_init', $this );
+			$this->logger = Logger::getInstance();
 
+			if ( ! get_option( 'f12_cf7_doubleoptin_installed_at' ) ) {
+				update_option( 'f12_cf7_doubleoptin_installed_at', time() );
+			}
+
+			$this->get_logger()->info( 'Initialization of Forge12 Double Opt-In started', [
+				'plugin' => 'double-opt-in',
+				'class'  => __CLASS__,
+				'method' => __METHOD__,
+			] );
+
+			load_plugin_textdomain(
+				'double-opt-in',
+				false,
+				dirname( plugin_basename( __FILE__ ) ) . '/languages'
+			);
+			$this->get_logger()->debug( 'Textdomain loaded', [
+				'plugin' => 'double-opt-in',
+				'domain' => 'double-opt-in',
+			] );
+
+			do_action( 'f12_cf7_doubleoptin_init', $this );
+			$this->get_logger()->debug( 'Action f12_cf7_doubleoptin_init executed', [
+				'plugin' => 'double-opt-in',
+			] );
 
 			$this->TemplateHandler = TemplateHandler::getInstance();
+			$this->get_logger()->debug( 'TemplateHandler initialized', [
+				'plugin' => 'double-opt-in',
+			] );
 
-			$UI = new UI( $this->TemplateHandler, FORGE12_OPTIN_SLUG, 'Forge12 Double Opt-In', 'manage_options' );
+			$UI = new UI( $this->get_logger(), $this->TemplateHandler, FORGE12_OPTIN_SLUG, 'Forge12 Double Opt-In', 'manage_options' );
+			$this->get_logger()->debug( 'UI initialized', [
+				'plugin' => 'double-opt-in',
+			] );
 
 			add_action( 'after_setup_theme', array( $this, 'init' ) );
+			$this->get_logger()->debug( 'Hook after_setup_theme registered', [
+				'plugin' => 'double-opt-in',
+			] );
 
 			$Compatibility = new Compatibility( $this );
-			$CleanUp       = new CleanUp();
+			$this->get_logger()->debug( 'Compatibility initialized', [
+				'plugin' => 'double-opt-in',
+			] );
+
+			$CleanUp = new CleanUp( $this->get_logger() );
+			$this->get_logger()->debug( 'CleanUp initialized', [
+				'plugin' => 'double-opt-in',
+			] );
 
 			// Pagination
 			Pagination::getInstance();
+			$this->get_logger()->debug( 'Pagination initialized', [
+				'plugin' => 'double-opt-in',
+			] );
 
 			// initialize filter
 			CategoryOptions::getInstance();
-			OptInLimitFilter::getInstance();
-			OptInSearchFilter::getInstance();
+			$this->get_logger()->debug( 'CategoryOptions initialized', [
+				'plugin' => 'double-opt-in',
+			] );
 
-			// Support
-			Support::getInstance();
+			OptInLimitFilter::getInstance();
+			$this->get_logger()->debug( 'OptInLimitFilter initialized', [
+				'plugin' => 'double-opt-in',
+			] );
+
+			OptInSearchFilter::getInstance();
+			$this->get_logger()->debug( 'OptInSearchFilter initialized', [
+				'plugin' => 'double-opt-in',
+			] );
+
+
+			$this->get_logger()->info( 'Initialization of Forge12 Double Opt-In completed', [
+				'plugin' => 'double-opt-in',
+				'class'  => __CLASS__,
+				'method' => __METHOD__,
+			] );
+		}
+
+		public function get_logger() {
+			return $this->logger;
 		}
 
 		/**
@@ -185,6 +256,12 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 		 * @return TemplateHandler The template handler instance.
 		 */
 		public function get_template_handler() {
+			$this->get_logger()->debug( 'TemplateHandler retrieved', [
+				'plugin' => 'double-opt-in',
+				'class'  => __CLASS__,
+				'method' => __METHOD__,
+			] );
+
 			return $this->TemplateHandler;
 		}
 
@@ -192,8 +269,19 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 		 * @private WordPress Hook
 		 */
 		public function init() {
+			$this->get_logger()->debug( 'Init started', [
+				'plugin' => 'double-opt-in',
+				'class'  => __CLASS__,
+				'method' => __METHOD__,
+			] );
+
 			do_action( 'f12_cf7_doubleoptin_register_implementations' );
+
+			$this->get_logger()->debug( 'Action f12_cf7_doubleoptin_register_implementations executed', [
+				'plugin' => 'double-opt-in',
+			] );
 		}
+
 
 		/**
 		 * Return the settings for the optin.
@@ -216,6 +304,14 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 		 * @formatter:on
 		 */
 		public function getSettings( $single = '', $container = null ) {
+			$this->get_logger()->debug( 'Fetching settings', [
+				'plugin'    => 'double-opt-in',
+				'class'     => __CLASS__,
+				'method'    => __METHOD__,
+				'single'    => $single,
+				'container' => $container,
+			] );
+
 			$default = array();
 
 			$default = apply_filters( 'f12_cf7_doubleoptin_settings', $default );
@@ -223,6 +319,9 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 			$settings = get_option( 'f12-doi-settings' );
 
 			if ( ! is_array( $settings ) ) {
+				$this->get_logger()->debug( 'No settings found in options, using empty array', [
+					'plugin' => 'double-opt-in',
+				] );
 				$settings = array();
 			}
 
@@ -233,6 +332,10 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 					} else {
 						$default[ $key ] = $settings[ $key ];
 					}
+					$this->get_logger()->debug( 'Merged settings for key', [
+						'plugin' => 'double-opt-in',
+						'key'    => $key,
+					] );
 				}
 			}
 
@@ -241,11 +344,20 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 			if ( ! empty( $single ) ) {
 				if ( $container != null ) {
 					if ( isset( $settings[ $container ] ) && isset( $settings[ $container ][ $single ] ) ) {
+						$this->get_logger()->debug( 'Returning single setting from container', [
+							'plugin'    => 'double-opt-in',
+							'container' => $container,
+							'single'    => $single,
+						] );
 						$settings = $settings[ $container ][ $single ];
 					}
 				}
 			} else {
 				if ( isset( $settings[ $single ] ) ) {
+					$this->get_logger()->debug( 'Returning single setting', [
+						'plugin' => 'double-opt-in',
+						'single' => $single,
+					] );
 					$settings = $settings[ $single ];
 				}
 			}
@@ -255,8 +367,9 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 	}
 
 
-	add_action('plugins_loaded', function(){
+	add_action( 'plugins_loaded', function () {
+		add_cron_jobs();
 		CF7DoubleOptIn::getInstance();
-	});
+	} );
 
 }

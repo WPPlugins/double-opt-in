@@ -1,6 +1,9 @@
 <?php
 
 namespace forge12\contactform7\CF7DoubleOptIn {
+
+	use Forge12\Shared\LoggerInterface;
+
 	if ( ! defined( 'ABSPATH' ) ) {
 		exit;
 	}
@@ -19,26 +22,66 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 		 *
 		 * @return void
 		 */
-		public function __construct( TemplateHandler $templateHandler, string $domain ) {
-			parent::__construct( $templateHandler, $domain, 'database', __( 'Database', 'double-opt-in' ), 50 );
+		public function __construct(LoggerInterface $logger, TemplateHandler $templateHandler, string $domain ) {
+
+			parent::__construct($logger, $templateHandler, $domain, 'database', __( 'Database', 'double-opt-in' ), 50 );
+			$this->get_logger()->debug( 'Parent constructor called with slug "database" and position 50.', [
+				'plugin' => $domain,
+			] );
+
 			$this->hideSubmitButton( true );
+			$this->get_logger()->debug( 'Submit button is hidden for this page.', [
+				'plugin' => $domain,
+			] );
 		}
 
 		/**
 		 * Save on form submit
 		 */
 		private function maybeCleanDatabase() {
-			// Check if the form is posted and the nonce is valid
+			$this->get_logger()->info('Attempting to clean the database based on form submission.', [
+				'plugin' => $this->domain,
+			]);
+
+			// Check if any of the cleaning form buttons have been submitted
 			if ( ( isset( $_POST['doi-clean-submit'] ) || isset( $_POST['doi-clean-confirmed-submit'] ) || isset( $_POST['doi-clean-unconfirmed-submit'] ) ) ) {
-				$CleanUp = new CleanUp();
+				$this->get_logger()->notice('Database cleaning request detected.', [
+					'plugin' => $this->domain,
+				]);
+
+				$CleanUp = new CleanUp($this->get_logger());
+				$cleaned_something = false;
+
 				if ( isset( $_POST['doi-clean-submit'] ) || isset( $_POST['doi-clean-confirmed-submit'] ) ) {
+					$this->get_logger()->info('Initiating removal of confirmed OptIns.', [
+						'plugin' => $this->domain,
+					]);
 					$CleanUp->removeConfirmedOptins( true );
-				}
-				if ( isset( $_POST['doi-clean-submit'] ) || isset( $_POST['doi-clean-unconfirmed-submit'] ) ) {
-					$CleanUp->removeUnconfirmedOptins( true );
+					$cleaned_something = true;
 				}
 
-				Messages::getInstance()->add( __( 'Database cleaned.', 'double-opt-in' ), 'success' );
+				if ( isset( $_POST['doi-clean-submit'] ) || isset( $_POST['doi-clean-unconfirmed-submit'] ) ) {
+					$this->get_logger()->info('Initiating removal of unconfirmed OptIns.', [
+						'plugin' => $this->domain,
+					]);
+					$CleanUp->removeUnconfirmedOptins( true );
+					$cleaned_something = true;
+				}
+
+				if ($cleaned_something) {
+					Messages::getInstance()->add( __( 'Database cleaned.', 'double-opt-in' ), 'success' );
+					$this->get_logger()->notice('Database cleaning operation completed and success message added.', [
+						'plugin' => $this->domain,
+					]);
+				} else {
+					$this->get_logger()->warning('Form submitted but no cleaning action was triggered. This might indicate an unexpected state.', [
+						'plugin' => $this->domain,
+					]);
+				}
+			} else {
+				$this->get_logger()->debug('No database cleaning form submission detected.', [
+					'plugin' => $this->domain,
+				]);
 			}
 		}
 
@@ -46,12 +89,27 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 		 * Reset the database deleting all entries.
 		 */
 		private function maybeResetDatabase() {
-			// Check if the form is posted and the nonce is valid
+			$this->get_logger()->info('Attempting to reset the database based on form submission.', [
+				'plugin' => $this->domain,
+			]);
+
+			// Check if the reset form button has been submitted
 			if ( isset( $_POST['doi-reset-submit'] ) ) {
-				$CleanUp = new CleanUp();
+				$this->get_logger()->notice('Database reset request detected.', [
+					'plugin' => $this->domain,
+				]);
+
+				$CleanUp = new CleanUp($this->get_logger());
 				$CleanUp->reset();
 
 				Messages::getInstance()->add( __( 'Database reset finished.', 'double-opt-in' ), 'success' );
+				$this->get_logger()->notice('Database reset operation completed and success message added.', [
+					'plugin' => $this->domain,
+				]);
+			} else {
+				$this->get_logger()->debug('No database reset form submission detected.', [
+					'plugin' => $this->domain,
+				]);
 			}
 		}
 
@@ -59,49 +117,80 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 		 * Render the license subpage content
 		 */
 		protected function theContent( $slug, $page, $settings ) {
-			?>
-            <h2>
-				<?php _e( 'Database', 'double-opt-in' ); ?>
-            </h2>
-			<?php
-			wp_nonce_field( 'doi_settings_action', 'doi_settings_nonce' );
-			?>
+			$this->get_logger()->info('Rendering the main content for the "Database" UI page.', [
+				'plugin'    => $this->domain,
+				'page_slug' => $page,
+			]);
 
-            <div class="option">
-                <div class="label">
-                    <label for="delete"><?php _e( 'Clean Database', 'double-opt-in' ); ?></label>
+			// Check for and handle database cleaning and reset requests.
+			$this->maybeCleanDatabase();
+			$this->maybeResetDatabase();
+
+			echo Messages::getInstance()->getAll();
+			?>
+            <form action="" method="post">
+                <h2>
+					<?php _e( 'Database', 'double-opt-in' ); ?>
+                </h2>
+				<?php
+				$this->get_logger()->debug('Rendering nonce field for database actions.', [
+					'plugin' => $this->domain,
+				]);
+				wp_nonce_field( 'doi_settings_action', 'doi_settings_nonce' );
+				?>
+                <div class="option">
+                    <div class="label">
+                        <label for="delete"><?php _e( 'Clean Database', 'double-opt-in' ); ?></label>
+                    </div>
+                    <div class="input">
+                        <input type="submit" name="doi-clean-submit" class="button"
+                               value="<?php _e( 'Clean All', 'double-opt-in' ); ?>"/>
+                        <input type="submit" name="doi-clean-confirmed-submit" class="button"
+                               value="<?php _e( 'Clean Confirmed', 'double-opt-in' ); ?>"/>
+                        <input type="submit" name="doi-clean-unconfirmed-submit" class="button"
+                               value="<?php _e( 'Clean Unconfirmed', 'double-opt-in' ); ?>"/>
+                        <p>
+							<?php _e( 'Make sure you backup your database before clicking one of these buttons.', 'double-opt-in' ); ?>
+                        </p>
+                    </div>
                 </div>
-                <div class="input">
-                    <input type="submit" name="doi-clean-submit" class="button"
-                           value="<?php _e( 'Clean All', 'double-opt-in' ); ?>"/>
-                    <input type="submit" name="doi-clean-confirmed-submit" class="button"
-                           value="<?php _e( 'Clean Confirmed', 'double-opt-in' ); ?>"/>
-                    <input type="submit" name="doi-clean-unconfirmed-submit" class="button"
-                           value="<?php _e( 'Clean Unconfirmed', 'double-opt-in' ); ?>"/>
-                    <p>
-						<?php _e( 'Make sure you backup your database before clicking one of these buttons.', 'double-opt-in' ); ?>
-                    </p>
+                <div class="option">
+                    <div class="label">
+                        <label for="delete"><?php _e( 'Reset Database', 'double-opt-in' ); ?></label>
+                    </div>
+                    <div class="input">
+                        <input type="submit" name="doi-reset-submit" class="button button-delete"
+                               value="<?php _e( 'Reset', 'double-opt-in' ); ?>"/>
+                        <p>
+							<?php _e( 'Make sure you backup your database before clicking one of these buttons. If you click this button, all Opt-Ins will be deleted.', 'double-opt-in' ); ?>
+                        </p>
+                    </div>
                 </div>
-            </div>
-            <div class="option">
-                <div class="label">
-                    <label for="delete"><?php _e( 'Reset Database', 'double-opt-in' ); ?></label>
-                </div>
-                <div class="input">
-                    <input type="submit" name="doi-reset-submit" class="button button-delete"
-                           value="<?php _e( 'Reset', 'double-opt-in' ); ?>"/>
-                    <p>
-						<?php _e( 'Make sure you backup your database before clicking one of these buttons. If you click this button, all Opt-Ins will be deleted.', 'double-opt-in' ); ?>
-                    </p>
-                </div>
-            </div>
+            </form>
 			<?php
+			$this->get_logger()->notice('Database management page content rendered successfully.', [
+				'plugin' => $this->domain,
+			]);
 		}
 
 		protected function theSidebar( $slug, $page ) {
+			$this->get_logger()->info('Attempting to render the sidebar for the "settings" page.', [
+				'plugin'    => $this->domain,
+				'page_slug' => $page,
+			]);
+
+			// Check if the current page is the 'settings' page, and return if it's not.
 			if ( $page != 'settings' ) {
+				$this->get_logger()->debug('Skipping sidebar rendering because the page is not "settings".', [
+					'plugin'    => $this->domain,
+					'page_slug' => $page,
+				]);
 				return;
 			}
+
+			$this->get_logger()->notice('Rendering sidebar content for the "settings" page.', [
+				'plugin' => $this->domain,
+			]);
 			?>
             <div class="box">
                 <h2>
@@ -112,6 +201,9 @@ namespace forge12\contactform7\CF7DoubleOptIn {
                 </p>
             </div>
 			<?php
+			$this->get_logger()->notice('Sidebar for the "settings" page rendered successfully.', [
+				'plugin' => $this->domain,
+			]);
 		}
 
 		public function getSettings( $settings ) {
@@ -119,11 +211,26 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 		}
 
 		protected function onSave( $settings ) {
-			// Check if the user wants to clean the database manually
+			$this->get_logger()->info( 'Executing onSave method for the "Database" UI page.', [
+				'plugin' => $this->domain,
+			] );
+
+			// Check for and handle database cleaning requests from the form.
+			// The maybeCleanDatabase() method contains the logic for processing the 'doi-clean-submit',
+			// 'doi-clean-confirmed-submit', and 'doi-clean-unconfirmed-submit' POST parameters.
 			$this->maybeCleanDatabase();
-			// Check if the user wants to reset the database manually
+
+			// Check for and handle database reset requests from the form.
+			// The maybeResetDatabase() method processes the 'doi-reset-submit' POST parameter.
 			$this->maybeResetDatabase();
 
+			$this->get_logger()->notice( 'onSave method completed. Returning the original settings array.', [
+				'plugin' => $this->domain,
+			] );
+
+			// This method is designed to perform actions (cleaning/resetting the database)
+			// rather than modifying the settings array itself. Therefore, it returns the
+			// settings array unchanged.
 			return $settings;
 		}
 	}

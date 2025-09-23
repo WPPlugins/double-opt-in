@@ -2,6 +2,7 @@
 
 namespace forge12\contactform7\CF7DoubleOptIn {
 
+	use Forge12\Shared\Logger;
 	use Fusion_Builder_Form_Helper;
 
 	if (!defined('ABSPATH')) {
@@ -25,18 +26,38 @@ namespace forge12\contactform7\CF7DoubleOptIn {
              * @since 3.1.1
              * @return void
              */
-            protected function pre_process_form_submit() {
-                // Verify the form submission nonce.
-                //check_ajax_referer( 'fusion_form_nonce', 'fusion_form_nonce' );
+	        protected function pre_process_form_submit() {
+		        $logger = Logger::getInstance();
 
-                // If we are in demo mode, just pretend it has sent.
-                if ( apply_filters( 'fusion_form_demo_mode', false ) ) {
-                    die( wp_json_encode( $this->get_results_from_message( 'success', 'demo' ) ) );
-                }
+		        $logger->debug( 'Pre process form submit started', [
+			        'plugin' => 'double-opt-in',
+			        'class'  => __CLASS__,
+			        'method' => __METHOD__,
+		        ] );
 
-                // Check reCAPTCHA response and die if error.
-                $this->check_recaptcha_response();
-            }
+		        // Verify the form submission nonce.
+		        // check_ajax_referer( 'fusion_form_nonce', 'fusion_form_nonce' );
+
+		        // If we are in demo mode, just pretend it has sent.
+		        if ( apply_filters( 'fusion_form_demo_mode', false ) ) {
+			        $logger->info( 'Demo mode active, returning demo success response', [
+				        'plugin' => 'double-opt-in',
+			        ] );
+			        die( wp_json_encode( $this->get_results_from_message( 'success', 'demo' ) ) );
+		        }
+
+		        // Check reCAPTCHA response and die if error.
+		        $logger->debug( 'Checking reCAPTCHA response', [
+			        'plugin' => 'double-opt-in',
+		        ] );
+
+		        $this->check_recaptcha_response();
+
+		        $logger->debug( 'Pre process form submit finished', [
+			        'plugin' => 'double-opt-in',
+		        ] );
+	        }
+
 
             /**
              * Ajax callback for 'send to email' submission type.
@@ -45,41 +66,78 @@ namespace forge12\contactform7\CF7DoubleOptIn {
              * @return void
              * @since 3.1
              */
-            public function submit($formID, $sendmail_args)
-            {
-                $this->pre_process_form_submit();
+	        public function submit( $formID, $sendmail_args ) {
+		        $logger = Logger::getInstance();
 
-                // Checks nonce, recaptcha and similar. Dies if checks fail.
-                $data = $this->get_submit_data();
+		        $logger->debug( 'Form submission started', [
+			        'plugin'   => 'double-opt-in',
+			        'class'    => __CLASS__,
+			        'method'   => __METHOD__,
+			        'form_id'  => $formID,
+			        'args'     => $sendmail_args,
+		        ] );
 
-	            $form_meta = Fusion_Builder_Form_Helper::fusion_form_get_form_meta( $formID );
+		        $this->pre_process_form_submit();
 
-				// The E-Mail Action is Deprecated.
-	            $actions = $form_meta['form_actions'];
+		        // Checks nonce, recaptcha and similar. Dies if checks fail.
+		        $data = $this->get_submit_data();
+		        $logger->debug( 'Form data retrieved', [
+			        'plugin'  => 'double-opt-in',
+			        'form_id' => $formID,
+		        ] );
 
-				if(!empty($actions)){
-					foreach ( $actions as $action ) {
-						if($action == 'email'){
-							$sendmail = $this->submit_form_to_email($data);
+		        $form_meta = Fusion_Builder_Form_Helper::fusion_form_get_form_meta( $formID );
+		        $actions   = $form_meta['form_actions'] ?? [];
 
-							if ($sendmail) {
-								$fusion_forms = new \Fusion_Form_DB_Forms();
-								$fusion_forms->increment_submissions_count( $formID );
-							}
-						}
-					}
-				}
+		        if ( ! empty( $actions ) ) {
+			        foreach ( $actions as $action ) {
+				        if ( $action === 'email' ) {
+					        $logger->debug( 'Processing deprecated email action', [
+						        'plugin'  => 'double-opt-in',
+						        'form_id' => $formID,
+					        ] );
 
-	            $sendmail = $this->handle_form_notifications( $data, $formID );
+					        $sendmail = $this->submit_form_to_email( $data );
 
-                if ($sendmail) {
-                    $fusion_forms = new \Fusion_Form_DB_Forms();
-                    $fusion_forms->increment_submissions_count($formID);
+					        if ( $sendmail ) {
+						        $logger->info( 'Email action executed successfully', [
+							        'plugin'  => 'double-opt-in',
+							        'form_id' => $formID,
+						        ] );
+						        $fusion_forms = new \Fusion_Form_DB_Forms();
+						        $fusion_forms->increment_submissions_count( $formID );
+					        } else {
+						        $logger->warning( 'Email action failed', [
+							        'plugin'  => 'double-opt-in',
+							        'form_id' => $formID,
+						        ] );
+					        }
+				        }
+			        }
+		        }
 
-                    return true;
-                }
-                return false;
-            }
+		        $sendmail = $this->handle_form_notifications( $data, $formID );
+
+		        if ( $sendmail ) {
+			        $logger->info( 'Form notifications handled successfully', [
+				        'plugin'  => 'double-opt-in',
+				        'form_id' => $formID,
+			        ] );
+
+			        $fusion_forms = new \Fusion_Form_DB_Forms();
+			        $fusion_forms->increment_submissions_count( $formID );
+
+			        return true;
+		        }
+
+		        $logger->warning( 'Form submission failed', [
+			        'plugin'  => 'double-opt-in',
+			        'form_id' => $formID,
+		        ] );
+
+		        return false;
+	        }
+
         }
     }
 }

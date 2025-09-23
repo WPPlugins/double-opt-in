@@ -6,6 +6,7 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 	}
 
 	use forge12\plugins\ContactForm7;
+	use Forge12\Shared\LoggerInterface;
 
 	/**
 	 * Class Frontend
@@ -19,11 +20,21 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 		/**
 		 * Admin constructor.
 		 */
-		public function __construct() {
+		public function __construct( LoggerInterface $logger ) {
+			parent::__construct( $logger, 'cf7' );
 
-			parent::__construct( 'cf7' );
-			add_action( 'wpcf7_before_send_mail', array( $this, 'onSubmit' ), 5, 3 );
+			$this->get_logger()->debug( 'CF7 integration constructor called', [
+				'plugin' => 'double-opt-in',
+				'class'  => __CLASS__,
+				'method' => __METHOD__,
+			] );
+
+			add_action( 'wpcf7_before_send_mail', [ $this, 'onSubmit' ], 5, 3 );
+			$this->get_logger()->debug( 'Action wpcf7_before_send_mail registered', [
+				'plugin' => 'double-opt-in',
+			] );
 		}
+
 
 		/**
 		 * Get the recipient email address
@@ -35,30 +46,48 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 		 * @return string The sanitized recipient email address
 		 */
 		public function getRecipient( string $recipient, array $formParameter, array $postParameter ): string {
-			/**
-			 * Ensure the recipient has been defined in the settings
-			 */
+			$this->get_logger()->debug( 'getRecipient called', [
+				'plugin'        => 'double-opt-in',
+				'class'         => __CLASS__,
+				'method'        => __METHOD__,
+				'formParameter' => $formParameter,
+			] );
+
+			// Ensure the recipient has been defined in the settings
 			if ( ! isset( $formParameter['recipient'] ) ) {
+				$this->get_logger()->warning( 'Recipient not defined in form parameters, returning fallback', [
+					'plugin'    => 'double-opt-in',
+					'recipient' => $recipient,
+				] );
+
 				return $recipient;
 			}
 
 			$recipient = $formParameter['recipient'];
 
-			$recipient = str_replace( '[', '', $recipient );
-			$recipient = str_replace( ']', '', $recipient );
+			$recipient = str_replace( [ '[', ']' ], '', $recipient );
 
-			/**
-			 * Get the Recipient from the post parameter
-			 */
+			// Get the Recipient from the post parameter
 			if ( isset( $postParameter[ $recipient ] ) ) {
-				$recipient = sanitize_email( $_POST[ $recipient ] );
+				$recipient = sanitize_email( $_POST[ $recipient ] ); // phpcs:ignore WordPress.Security.NonceVerification
+				$this->get_logger()->debug( 'Recipient resolved from post parameter', [
+					'plugin'    => 'double-opt-in',
+					'recipient' => $recipient,
+				] );
+			} else {
+				$this->get_logger()->warning( 'Recipient not found in postParameter, using fallback', [
+					'plugin'    => 'double-opt-in',
+					'recipient' => $recipient,
+				] );
 			}
 
 			return $recipient;
 		}
 
+
 		/**
 		 * Add File after submission and confirming opt in.
+		 *
 		 * @param $form
 		 * @param $abort
 		 * @param $submission
@@ -66,15 +95,36 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 		 * @return void
 		 */
 		public function attachExtraAttachments( $form, $abort, $submission ) {
-			if ( $this->OptIn != null && $this->OptIn->get_files() != null ) {
-				$fileWrapper = maybe_unserialize($this->OptIn->get_files());
-				if(is_array($fileWrapper)) {
+			$this->get_logger()->debug( 'attachExtraAttachments called', [
+				'plugin' => 'double-opt-in',
+				'class'  => __CLASS__,
+				'method' => __METHOD__,
+			] );
+
+			if ( $this->OptIn !== null && $this->OptIn->get_files() !== null ) {
+				$fileWrapper = maybe_unserialize( $this->OptIn->get_files() );
+
+				if ( is_array( $fileWrapper ) ) {
 					foreach ( $fileWrapper as $file ) {
 						$submission->add_extra_attachments( $file );
+
+						$this->get_logger()->debug( 'Extra attachment added', [
+							'plugin' => 'double-opt-in',
+							'file'   => $file,
+						] );
 					}
+				} else {
+					$this->get_logger()->warning( 'File wrapper is not an array, skipping attachments', [
+						'plugin' => 'double-opt-in',
+					] );
 				}
+			} else {
+				$this->get_logger()->debug( 'No OptIn files found, skipping attachments', [
+					'plugin' => 'double-opt-in',
+				] );
 			}
 		}
+
 
 		/**
 		 * Send the default email for the given OptIn. (Original Mail after Opt-In Confirmation)
@@ -84,36 +134,60 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 		 * @return void
 		 */
 		public function sendDefaultMail( OptIn $OptIn ): void {
+			$this->get_logger()->debug( 'sendDefaultMail called', [
+				'plugin'   => 'double-opt-in',
+				'class'    => __CLASS__,
+				'method'   => __METHOD__,
+				'optin_id' => $OptIn->get_id(),
+				'form_id'  => $OptIn->get_cf_form_id(),
+			] );
+
 			if ( ! function_exists( 'wpcf7' ) ) {
+				$this->get_logger()->warning( 'wpcf7 function not available, aborting sendDefaultMail', [
+					'plugin' => 'double-opt-in',
+				] );
+
 				return;
 			}
 
 			$this->OptIn = $OptIn;
-			/**
-			 * Prepare the Post Data
-			 */
-			$data = maybe_unserialize( $OptIn->get_content() );
 
-			/**
-			 * Sanitize the Data
-			 */
+			$data  = maybe_unserialize( $OptIn->get_content() );
 			$_POST = SanitizeHelper::sanitize_array( $data );
 
-			/**
-			 * Prepare the Contact Form
-			 */
 			$ContactForm = \WPCF7_ContactForm::get_instance( $OptIn->get_cf_form_id() );
+			if ( ! $ContactForm ) {
+				$this->get_logger()->warning( 'Contact form not found, aborting sendDefaultMail', [
+					'plugin'   => 'double-opt-in',
+					'form_id'  => $OptIn->get_cf_form_id(),
+					'optin_id' => $OptIn->get_id(),
+				] );
 
-			/**
-			 * Attach Files before send mail
-			 */
+				return;
+			}
+
 			add_action( 'wpcf7_before_send_mail', [ $this, 'attachExtraAttachments' ], 10, 3 );
+			$this->get_logger()->debug( 'Hook wpcf7_before_send_mail registered for attachments', [
+				'plugin' => 'double-opt-in',
+			] );
 
-			/**
-			 * Prepare the Submission Instance
-			 */
 			$submission = \WPCF7_Submission::get_instance( $ContactForm );
+
+			if ( $submission ) {
+				$this->get_logger()->info( 'WPCF7 submission prepared for sendDefaultMail', [
+					'plugin'   => 'double-opt-in',
+					'form_id'  => $OptIn->get_cf_form_id(),
+					'optin_id' => $OptIn->get_id(),
+				] );
+			} else {
+				$this->get_logger()->warning( 'Failed to prepare WPCF7 submission', [
+					'plugin'   => 'double-opt-in',
+					'form_id'  => $OptIn->get_cf_form_id(),
+					'optin_id' => $OptIn->get_id(),
+				] );
+			}
 		}
+
 
 		/**
 		 * On Form Submit add the double optin if enabled
@@ -123,78 +197,57 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 		 * @param $submission \WPCF7_Submission
 		 */
 		public function onSubmit( $form, &$abort, $submission ) {
+			$this->get_logger()->debug( 'onSubmit called', [
+				'plugin'  => 'double-opt-in',
+				'class'   => __CLASS__,
+				'method'  => __METHOD__,
+				'form_id' => $form->id(),
+			] );
+
 			$parameter = CF7DoubleOptIn::getInstance()->getParameter( $form->id() );
 
 			if ( $this->isOptinEnabled( $form->id() ) ) {
+				$this->get_logger()->debug( 'Opt-in enabled, processing', [
+					'plugin'  => 'double-opt-in',
+					'form_id' => $form->id(),
+				] );
+
 				// Remove Contact Form 7 DB hook to ensure the optin mail is not saved
 				remove_action( 'wpcf7_before_send_mail', 'cfdb7_before_send_mail' );
 
 				if ( apply_filters( 'f12_cf7_doubleoptin_skip_option', false, $form->id(), $submission->get_posted_data(), $this->type ) ) {
-					return; // Skip if requested
-				}
-				// Get the OptIn Object
-				$OptIn = $this->maybeCreateOptIn( $form->id(), $form->form_html(), $submission->get_posted_data(), $submission->uploaded_files() );
+					$this->get_logger()->info( 'Opt-in skipped by filter', [
+						'plugin'  => 'double-opt-in',
+						'form_id' => $form->id(),
+					] );
 
-				/**
-				 * Skip if OptIn not created
-				 */
-				if ( ! $OptIn ) {
 					return;
 				}
 
-				// Add the Form URL to the parameters
+				$OptIn = $this->maybeCreateOptIn(
+					$form->id(),
+					$form->form_html(),
+					$submission->get_posted_data(),
+					$submission->uploaded_files()
+				);
+
+				if ( ! $OptIn ) {
+					$this->get_logger()->warning( 'OptIn object could not be created', [
+						'plugin'  => 'double-opt-in',
+						'form_id' => $form->id(),
+					] );
+
+					return;
+				}
+
 				$parameter['formUrl'] = $submission->get_meta( 'url' );
 
-				// Get the Body content
-				$body = $parameter['body'];
-
-				// Replace the Placeholders within the body content.
-				$body = $this->addPlaceholders( $body, $OptIn, $parameter );
-
-				/**
-				 * Body
-				 *
-				 * Filters the Body of the OptIn Mail. Allows developers to adjust the content
-				 * before transmission.
-				 *
-				 * @param string $body The content of the OptIn Mail.
-				 *
-				 * @since 2.3.3
-				 */
+				$body = $this->addPlaceholders( $parameter['body'], $OptIn, $parameter );
 				$body = apply_filters( 'f12_cf7_doubleoptin_body', $body );
 
-				/**
-				 * Set the OptIn Mail Content to the OptIn Object.
-				 */
 				$OptIn->set_mail_optin( $body );
 				$OptIn->save();
 
-				/**
-				 * Recipient
-				 */
-				$additional_headers = '';
-
-				/**
-				 * OptIn Mail Arguments
-				 *
-				 * Filters the Arguments for the OptIn Mail. This hook allows developers
-				 * to add additional content to the Mail.
-				 *
-				 * @formatter:off
-				 *
-				 * @param $args {
-				 *      @type string    $subject            The Subject of the OptIn Mail
-				 *      @type string    $body               The Body of the OptIn Mail,
-				 *      @type string    $sender             The Sender of the OptIn Mail
-				 *      @type string    $recipient          The recipient of the OptIn Mail
-				 *      @type bool      $use_html           Enable/Disable HTML for the OptIn Mail. Default: true
-				 *      @type string    $additional_headers Additional Header Information for the Mail.
-				 * }
-				 *
-				 * @formatter:on
-				 *
-				 * @since    2.3.3
-				 */
 				$args = apply_filters( 'f12-cf7-doubleoptin-cf7-args', [
 					'subject'            => $parameter['subject'],
 					'body'               => $body,
@@ -202,105 +255,71 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 					'sender_name'        => $parameter['sender_name'],
 					'recipient'          => $parameter['recipient'],
 					'use_html'           => true,
-					'additional_headers' => $additional_headers
+					'additional_headers' => '',
 				] );
 
-				/**
-				 * Set the Header
-				 */
 				if ( ! empty( $parameter['sender_name'] ) ) {
 					$args['additional_headers'] .= 'From: ' . $args['sender_name'] . ' <' . $args['sender'] . '>';
 				}
 
-				// Prepare the Opt-In Mail
 				\WPCF7_Mail::send( $args, 'mail' );
+				$this->get_logger()->info( 'OptIn mail sent', [
+					'plugin'    => 'double-opt-in',
+					'form_id'   => $form->id(),
+					'recipient' => $args['recipient'],
+					'subject'   => $args['subject'],
+				] );
 
-				// Skip all mails following
+				$telemetry = new Telemetry( $this->get_logger() );
+				$telemetry->increment( 'total_optins' );
+				$telemetry->increment( 'cf7_optins' );
+
 				add_filter( 'wpcf7_skip_mail', '__return_true' );
-
-				/**
-				 * Action after the OptIn Mail has been sent.
-				 *
-				 * Allows other developers to do additional tasks after the OptIn Mail has been submitted.
-				 *
-				 * @formatter:off
-				 *
-				 * @param \WPCF7_ContactForm $form      The Contact Form 7 Form Object
-				 * @param int                $formId    The Post ID of the CF7 Form.
-				 *
-				 * @formatter:on
-				 *
-				 * @since    2.3.3
-				 */
 				do_action( 'f12_cf7_doubleoptin_sent', $form, $form->id() );
 
-			} else if ( isset( $_GET['optin'] ) ) {
-				/**
-				 * Add Files / Attachments to the OptIn Mail.
-				 */
-				$hash = sanitize_text_field( $_GET['optin'] );
-
-				/**
-				 * Get the OptIn Object
-				 */
+			} elseif ( isset( $_GET['optin'] ) ) {
+				$hash  = sanitize_text_field( $_GET['optin'] );
 				$OptIn = OptIn::get_by_hash( $hash );
 
-				/**
-				 * Skip if the OptIn has not been found.
-				 */
-				if ( null == $OptIn ) {
+				if ( $OptIn === null ) {
+					$this->get_logger()->warning( 'OptIn not found for hash', [
+						'plugin' => 'double-opt-in',
+						'hash'   => $hash,
+					] );
+
 					return;
 				}
 
-				/**
-				 * Get the Files from the OptIn Object
-				 */
 				$files = maybe_unserialize( $OptIn->get_files() );
 
-				/**
-				 * Skip if no files has been found
-				 */
 				if ( empty( $files ) ) {
+					$this->get_logger()->debug( 'No files found for OptIn', [
+						'plugin'  => 'double-opt-in',
+						'optinId' => $OptIn->get_id(),
+					] );
+
 					return;
 				}
 
-				/**
-				 * Loop through all attachments/files.
-				 */
 				foreach ( $files as $file ) {
-					/**
-					 * Skip file if the name is empty
-					 */
-					if ( ! empty( $file ) ) {
+					if ( empty( $file ) ) {
 						continue;
 					}
 
-					/**
-					 * Enable / Disable the OptIn Mail Attachment for Mail 1.
-					 *
-					 * Allows Developers to Enable/Disable Mail attachments dynamically.
-					 *
-					 * @param bool  $status Either add attachments (true) or not (false). Default: true
-					 * @param OptIn $OptIn  The OptIn Object.
-					 *
-					 * @since 2.3.3
-					 */
 					if ( apply_filters( 'f12_cf7_doubleoptin_files_mail_1', true, $OptIn ) ) {
 						$submission->add_extra_attachments( $file );
+						$this->get_logger()->debug( 'Attachment added to mail_1', [
+							'plugin' => 'double-opt-in',
+							'file'   => $file,
+						] );
 					}
 
-					/**
-					 * Enable / Disable the OptIn Mail Attachment for Mail 2.
-					 *
-					 * Allows Developers to Enable/Disable Mail attachments dynamically.
-					 *
-					 * @param bool  $status Either add attachments (true) or not (false). Default: true
-					 * @param OptIn $OptIn  The OptIn Object.
-					 *
-					 * @since 2.3.3
-					 */
 					if ( apply_filters( 'f12_cf7_doubleoptin_files_mail_2', true, $OptIn ) ) {
 						$submission->add_extra_attachments( $file, 'mail_2' );
+						$this->get_logger()->debug( 'Attachment added to mail_2', [
+							'plugin' => 'double-opt-in',
+							'file'   => $file,
+						] );
 					}
 				}
 			}
