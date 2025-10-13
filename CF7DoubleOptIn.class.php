@@ -15,11 +15,11 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 	 * Description: This plugin allows you to add a double OptIn System to your Contact Form 7 & Avada Forms.
 	 * Text Domain: double-opt-in
 	 * Domain Path: /languages
-	 * Version: 3.1.0
+	 * Version: 3.1.2
 	 * Author: Forge12 Interactive GmbH
 	 * Author URI: https://www.forge12.com
 	 */
-	define( 'FORGE12_OPTIN_VERSION', '3.1.0' );
+	define( 'FORGE12_OPTIN_VERSION', '3.1.2' );
 	define( 'FORGE12_OPTIN_SLUG', 'f12-cf7-doubleoptin' );
 	define( 'FORGE12_OPTIN_BASENAME', plugin_basename( __FILE__ ) );
 
@@ -38,6 +38,7 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 	require_once( 'OnDeactivation.php' );
 	require_once( 'OnUpdate.php' );
 	require_once( 'compatibility/OptInFrontend.class.php' );
+    require_once ('core/SpamMechanics.class.php');
 
 	require_once( 'core/Messages.class.php' );
 	require_once( 'core/TemplateHandler.class.php' );
@@ -159,7 +160,6 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 			return array_merge( $data, $options );
 		}
 
-
 		/**
 		 * Private constructor to prevent direct instantiation.
 		 */
@@ -169,6 +169,9 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 			if ( ! get_option( 'f12_cf7_doubleoptin_installed_at' ) ) {
 				update_option( 'f12_cf7_doubleoptin_installed_at', time() );
 			}
+
+            // Handle Spam Mechanics
+            $SpamMechanics = new SpamMechanics($this->logger);
 
 			$this->get_logger()->info( 'Initialization of Forge12 Double Opt-In started', [
 				'plugin' => 'double-opt-in',

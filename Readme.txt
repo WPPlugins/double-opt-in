@@ -5,7 +5,7 @@ Tags: contact form 7, double opt-in, avada, gdpr, email verification
 Requires at least: 5.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 3.1.0
+Stable tag: 3.1.2
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -82,6 +82,9 @@ Telemetry is used **only for product improvement and maintenance**.
 ---
 
 == Changelog ==
+
+= 3.1.1 =
+* Improved: Enhanced compatibility with major CAPTCHA plugins to ensure smoother user verification.
 
 = 3.1.0 =
 * New: Added optional anonymous telemetry (opt-out) to improve plugin performance and usability.

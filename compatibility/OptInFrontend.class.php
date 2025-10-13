@@ -110,6 +110,15 @@ abstract class OptInFrontend {
 	 */
 	abstract public function sendDefaultMail( OptIn $OptIn ): void;
 
+    public function disable_contact_form_7_captcha($is_active){
+        if($is_active){
+            $this->get_logger()->debug( 'Forge12 CF7Captcha filters and actions removed', ['plugin' => 'double-opt-in']);
+            return false;
+        }
+        $this->get_logger()->debug( 'Forge12 CF7Captcha filters and actions removed', ['plugin' => 'double-opt-in']);
+        return $is_active;
+    }
+
 	/**
 	 * This method is used to perform necessary actions before sending the default mail.
 	 *
@@ -133,15 +142,10 @@ abstract class OptInFrontend {
 		] );
 
 		// Remove the filter for the Forge12 spam captcha
-		if ( class_exists( '\forge12\contactform7\CF7Captcha\TimerValidatorCF7' ) ) {
-			remove_filter( 'wpcf7_spam', '\forge12\contactform7\CF7Captcha::isSpam' );
-			remove_filter( 'wpcf7_spam', '\forge12\contactform7\CF7Captcha\CF7IPLog::isSpam' );
-			remove_action( 'wpcf7_mail_sent', '\forge12\contactform7\CF7Captcha\CF7IPLog::doLogIP' );
-
-			$this->get_logger()->debug( 'Forge12 CF7Captcha filters and actions removed', [
-				'plugin' => 'double-opt-in',
-			] );
-		}
+        add_filter('f12_cf7_captcha_is_installed_cf7', [$this, 'disable_contact_form_7_captcha'], 999, 1);
+        $this->get_logger()->debug( 'Forge12 CF7Captcha filters and actions removed', [
+            'plugin' => 'double-opt-in',
+        ] );
 
 		// Remove the filter for the Google reCAPTCHA validation
 		remove_filter( 'wpcf7_spam', 'wpcf7_recaptcha_verify_response', 9 );
@@ -362,6 +366,9 @@ abstract class OptInFrontend {
 	 * Add Stylesheets
 	 */
 	public function validateOptIn(): bool {
+        $this->get_logger()->debug( 'validateOptIn started', [
+            'plugin' => 'double-opt-in',
+        ] );
 		/**
 		 * Skip if the hash has not been submitted.
 		 */
@@ -405,6 +412,13 @@ abstract class OptInFrontend {
 			] );
 			return false;
 		}
+
+        $this->get_logger()->warning( 'OptIn type found', [
+            'plugin'   => 'double-opt-in',
+            'hash'     => $hash,
+            'type'     => $this->type,
+            'optin_id' => $OptIn->get_id(),
+        ] );
 
 		/**
 		 * Skip if the OptIn has been confirmed already or could not be updated.
