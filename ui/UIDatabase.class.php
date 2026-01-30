@@ -33,6 +33,24 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 			$this->get_logger()->debug( 'Submit button is hidden for this page.', [
 				'plugin' => $domain,
 			] );
+
+			// Suppress "Settings updated" message on database page (we show specific messages instead)
+			add_filter( 'f12_cf7_doubleoptin_show_settings_updated_message', [ $this, 'suppressSettingsMessage' ], 10, 2 );
+		}
+
+		/**
+		 * Suppress the generic "Settings updated" message on the database page.
+		 *
+		 * @param bool   $show Whether to show the message.
+		 * @param string $slug The page slug.
+		 *
+		 * @return bool
+		 */
+		public function suppressSettingsMessage( $show, $slug ) {
+			if ( $slug === 'database' ) {
+				return false;
+			}
+			return $show;
 		}
 
 		/**
@@ -45,6 +63,17 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 
 			// Check if any of the cleaning form buttons have been submitted
 			if ( ( isset( $_POST['doi-clean-submit'] ) || isset( $_POST['doi-clean-confirmed-submit'] ) || isset( $_POST['doi-clean-unconfirmed-submit'] ) ) ) {
+				if ( ! isset( $_POST['doi_settings_nonce'] )
+				     || ! wp_verify_nonce( wp_unslash( $_POST['doi_settings_nonce'] ), 'doi_settings_action' )
+				     || ! current_user_can( 'manage_options' )
+				) {
+					wp_die(
+						__( 'Security check failed. Please try again.', 'double-opt-in' ),
+						__( 'Security Error', 'double-opt-in' ),
+						[ 'response' => 403 ]
+					);
+				}
+
 				$this->get_logger()->notice('Database cleaning request detected.', [
 					'plugin' => $this->domain,
 				]);
@@ -95,6 +124,17 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 
 			// Check if the reset form button has been submitted
 			if ( isset( $_POST['doi-reset-submit'] ) ) {
+				if ( ! isset( $_POST['doi_settings_nonce'] )
+				     || ! wp_verify_nonce( wp_unslash( $_POST['doi_settings_nonce'] ), 'doi_settings_action' )
+				     || ! current_user_can( 'manage_options' )
+				) {
+					wp_die(
+						__( 'Security check failed. Please try again.', 'double-opt-in' ),
+						__( 'Security Error', 'double-opt-in' ),
+						[ 'response' => 403 ]
+					);
+				}
+
 				$this->get_logger()->notice('Database reset request detected.', [
 					'plugin' => $this->domain,
 				]);
@@ -122,11 +162,9 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 				'page_slug' => $page,
 			]);
 
-			// Check for and handle database cleaning and reset requests.
-			$this->maybeCleanDatabase();
-			$this->maybeResetDatabase();
+			// Note: Database cleaning and reset are handled in onSave() to avoid duplicate processing
 
-			echo Messages::getInstance()->getAll();
+			echo wp_kses_post( Messages::getInstance()->getAll() );
 			?>
             <form action="" method="post">
                 <h2>
@@ -167,6 +205,67 @@ namespace forge12\contactform7\CF7DoubleOptIn {
                     </div>
                 </div>
             </form>
+
+			<?php if ( apply_filters( 'f12_doi_is_pro_active', false ) ) : ?>
+            <hr>
+            <h2><?php _e( 'Export Consent Records (GDPR)', 'double-opt-in' ); ?></h2>
+            <p><?php _e( 'Export consent records for GDPR compliance documentation.', 'double-opt-in' ); ?></p>
+            <form action="<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>" method="post" target="_blank">
+                <input type="hidden" name="action" value="doi_export_consent">
+				<?php wp_nonce_field( 'doi_consent_export' ); ?>
+
+                <div class="option">
+                    <div class="label">
+                        <label for="doi-export-format"><?php _e( 'Format', 'double-opt-in' ); ?></label>
+                    </div>
+                    <div class="input">
+                        <select name="format" id="doi-export-format">
+                            <option value="csv">CSV</option>
+                            <option value="json">JSON</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="option">
+                    <div class="label">
+                        <label for="doi-export-scope"><?php _e( 'Scope', 'double-opt-in' ); ?></label>
+                    </div>
+                    <div class="input">
+                        <select name="scope" id="doi-export-scope">
+                            <option value="all"><?php _e( 'All Records', 'double-opt-in' ); ?></option>
+                            <option value="email"><?php _e( 'By Email', 'double-opt-in' ); ?></option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="option" id="doi-export-email-field" style="display:none;">
+                    <div class="label">
+                        <label for="doi-export-email"><?php _e( 'Email', 'double-opt-in' ); ?></label>
+                    </div>
+                    <div class="input">
+                        <input type="email" name="email" id="doi-export-email" class="regular-text" placeholder="user@example.com">
+                    </div>
+                </div>
+
+                <div class="option">
+                    <div class="label"></div>
+                    <div class="input">
+                        <input type="submit" class="button button-primary" value="<?php esc_attr_e( 'Export', 'double-opt-in' ); ?>">
+                    </div>
+                </div>
+            </form>
+            <script>
+                (function() {
+                    var scopeSelect = document.getElementById('doi-export-scope');
+                    var emailField = document.getElementById('doi-export-email-field');
+                    if (scopeSelect && emailField) {
+                        scopeSelect.addEventListener('change', function() {
+                            emailField.style.display = this.value === 'email' ? '' : 'none';
+                        });
+                    }
+                })();
+            </script>
+			<?php endif; ?>
 			<?php
 			$this->get_logger()->notice('Database management page content rendered successfully.', [
 				'plugin' => $this->domain,

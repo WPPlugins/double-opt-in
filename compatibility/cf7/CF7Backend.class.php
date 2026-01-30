@@ -4,6 +4,7 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 
 	use forge12\plugins\ContactForm7;
 	use Forge12\Shared\LoggerInterface;
+	use Forge12\DoubleOptIn\EmailTemplates\PlaceholderMapper;
 
 	if ( ! defined( 'ABSPATH' ) ) {
 		exit;
@@ -14,6 +15,11 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 	 * Responsible to handle the admin settings for the double opt-in field
 	 *
 	 * @package forge12\contactform7\CF7OptIn
+	 *
+	 * @deprecated 4.0.0 Use \Forge12\DoubleOptIn\Integration\CF7Integration instead.
+	 *             This class is maintained for backward compatibility only.
+	 * @see \Forge12\DoubleOptIn\Integration\CF7Integration
+	 * @see \Forge12\DoubleOptIn\Integration\AdminPanelInterface
 	 */
 	class CF7Backend {
 		private LoggerInterface $logger;
@@ -165,7 +171,7 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 			] );
 
 			// Validate nonce
-			if ( ! isset( $_POST['f12_cf7_doubleoptin_save_form_nonce'] ) || ! wp_verify_nonce( $_POST['f12_cf7_doubleoptin_save_form_nonce'], 'f12_cf7_doubleoptin_save_form_action' ) ) {
+			if ( ! isset( $_POST['f12_cf7_doubleoptin_save_form_nonce'] ) || ! wp_verify_nonce( wp_unslash( $_POST['f12_cf7_doubleoptin_save_form_nonce'] ), 'f12_cf7_doubleoptin_save_form_action' ) ) {
 				$this->get_logger()->warning( 'Nonce validation failed during save', [
 					'plugin'  => 'double-opt-in',
 					'post_id' => $postID,
@@ -207,6 +213,18 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 
 			update_post_meta( $postID, 'f12-cf7-doubleoptin', $metadata );
 
+			// Save placeholder mapping
+			if ( isset( $_POST['doubleoptin']['placeholder_mapping'] ) && is_array( $_POST['doubleoptin']['placeholder_mapping'] ) ) {
+				$mapping = array_map( 'sanitize_text_field', $_POST['doubleoptin']['placeholder_mapping'] );
+				PlaceholderMapper::saveCustomMapping( $postID, $mapping, 'cf7' );
+
+				$this->get_logger()->debug( 'Placeholder mapping saved', [
+					'plugin'  => 'double-opt-in',
+					'post_id' => $postID,
+					'mapping' => $mapping,
+				] );
+			}
+
 			$this->get_logger()->info( 'Double Opt-In settings saved', [
 				'plugin'  => 'double-opt-in',
 				'post_id' => $postID,
@@ -214,6 +232,38 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 			] );
 		}
 
+
+		/**
+		 * Get all available templates including custom ones.
+		 *
+		 * @return array Array of template key => label.
+		 */
+		private function getAvailableTemplates(): array {
+			$templates = [
+				'blank'           => 'blank',
+				'newsletter_en'   => 'newsletter_en',
+				'newsletter_en_2' => 'newsletter_en_2',
+				'newsletter_en_3' => 'newsletter_en_3',
+			];
+
+			// Add custom templates from the Email Template Editor
+			try {
+				$container = \Forge12\DoubleOptIn\Container\Container::getInstance();
+				$integration = $container->get( \Forge12\DoubleOptIn\EmailTemplates\EmailTemplateIntegration::class );
+				$customTemplates = $integration->getCustomTemplates();
+
+				foreach ( $customTemplates as $template ) {
+					$templates[ 'custom_' . $template['id'] ] = $template['title'] . ' (' . __( 'Custom', 'double-opt-in' ) . ')';
+				}
+			} catch ( \Exception $e ) {
+				// Silently fail if integration is not available
+				$this->get_logger()->warning( 'Failed to load custom templates: ' . $e->getMessage(), [
+					'plugin' => 'double-opt-in',
+				] );
+			}
+
+			return $templates;
+		}
 
 		/**
 		 * Return an option list containing all tags for the condition and a default field to disable the condition.
@@ -251,6 +301,9 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 		/**
 		 * Show the backend double opt in options
 		 *
+		 * Displays a notice with link to central form management.
+		 * Full settings are now managed centrally in the Forms admin page.
+		 *
 		 * @param \WPCF7_ContactForm $post
 		 */
 		public function render( $post ) {
@@ -258,331 +311,141 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 				return;
 			}
 
-			$metadata = CF7DoubleOptIn::getInstance()->getParameter( $post->id() );
-			$id       = "doubleoptin";
+			$metadata   = CF7DoubleOptIn::getInstance()->getParameter( $post->id() );
+			$centralUrl = admin_url( 'admin.php?page=f12-cf7-doubleoptin_forms' );
+			$isEnabled  = isset( $metadata['enable'] ) && $metadata['enable'] == 1;
+
+			$this->get_logger()->debug( 'Rendering CF7 panel notice', [
+				'plugin'  => 'double-opt-in',
+				'form_id' => $post->id(),
+				'enabled' => $isEnabled,
+			] );
 			?>
-            <div class="forge12-plugin" style="padding-top:0;">
-                <div class="forge12-plugin-content" style="margin-top:0;">
-                    <div class="forge12-plugin-content-main">
-                        <div class="box" style="width:100%;">
-                            <h2><?php _e( 'Opt-In Formular Settings', 'double-opt-in' ); ?></h2>
-                            <div class="option">
-                                <div class="label">
-                                    <label for="doubleoptin[enable]">
-										<?php _e( 'Enable', 'double-opt-in' ); ?>
-                                    </label>
-                                </div>
-                                <div class="input">
-                                    <input type="checkbox" name="doubleoptin[enable]" id="doubleoptin"
-                                           value="1" <?php echo isset( $metadata['enable'] ) && $metadata['enable'] == 1 ? 'checked = "checked"' : ''; ?> >
-                                    <span>
-                                    <?php _e( 'Yes', 'double-opt-in' ); ?>
-                                </span>
-                                    <p><?php _e( 'Enable this checkox to activate the Double-Opt-In Mail for this formular.', 'double-opt-in' ); ?></p>
-                                </div>
-                            </div>
+			<div class="doi-cf7-notice" style="padding: 20px;">
+				<div style="background: #fff; border: 1px solid #c3c4c7; border-radius: 4px; padding: 20px;">
+					<h2 style="margin-top: 0;"><?php _e( 'Double Opt-In Settings', 'double-opt-in' ); ?></h2>
 
-                            <div class="option">
-                                <div class="label">
-                                    <label for="doubleoptin[category]">
-										<?php _e( 'Category', 'double-opt-in' ); ?>
-                                    </label>
-                                </div>
-                                <div class="input">
-									<?php
-									$atts = array(
-										'perPage' => - 1,
-										'orderBy' => 'name',
-										'order'   => 'ASC'
-									);
+					<div style="display: flex; align-items: center; gap: 15px; margin-bottom: 20px;">
+						<span style="font-weight: 600;"><?php _e( 'Status:', 'double-opt-in' ); ?></span>
+						<?php if ( $isEnabled ) : ?>
+							<span style="display: inline-block; padding: 4px 12px; background: #d4edda; color: #155724; border-radius: 3px; font-weight: 500;">
+								<?php _e( 'Enabled', 'double-opt-in' ); ?>
+							</span>
+						<?php else : ?>
+							<span style="display: inline-block; padding: 4px 12px; background: #f8d7da; color: #721c24; border-radius: 3px; font-weight: 500;">
+								<?php _e( 'Disabled', 'double-opt-in' ); ?>
+							</span>
+						<?php endif; ?>
+					</div>
 
-									$list = Category::get_list( $atts, $numberOfPages );
+					<p style="color: #666; margin-bottom: 20px;">
+						<?php _e( 'Double Opt-In settings are now managed centrally. Use the button below to configure this form.', 'double-opt-in' ); ?>
+					</p>
 
-									$response = '<option value="0">' . __( 'Please select', 'double-opt-in' ) . '</option>';
-									foreach ( $list as $Category /** @var Category $Category */ ) {
-										$selected = "";
-										if ( $Category->get_id() == $metadata['category'] ) {
-											$selected = 'selected="selected"';
-										}
-										$response .= '<option value="' . esc_attr( $Category->get_id() ) . '" ' . $selected . '>' . esc_attr( $Category->get_name() ) . '</option>';
-									}
-									?>
-                                    <select name="doubleoptin[category]"><?php echo wp_kses( $response, array(
-											'option' => array(
-												'value'    => array(),
-												'selected' => array()
-											)
-										) ); ?></select>
-                                    <span>
-                                        <?php _e( 'Assign the Opt-In to a Category for an easier administration.', 'double-opt-in' ); ?>
-                                    </span>
-                                </div>
-                            </div>
+					<a href="<?php echo esc_url( $centralUrl ); ?>" class="button button-primary">
+						<?php _e( 'Configure Double Opt-In', 'double-opt-in' ); ?>
+					</a>
+				</div>
+			</div>
+			<?php
+		}
 
-                            <div class="option">
-                                <div class="label">
-                                    <label for="doubleoptin[page]">
-										<?php _e( 'Dynamic Condition', 'double-opt-in' ); ?>
-                                    </label>
-                                </div>
-                                <div class="input">
-                                <span>
-                                <?php _e( 'Enable the Opt-In only when the field ', 'double-opt-in' ); ?>
-                                </span>
-									<?php
-									$ConditionList = new HTMLSelect( $id . '[conditions]', array_merge( array( 'disable' => __( 'Disabled', 'double-opt-in' ) ), $this->getTags( $post ) ), array(
-										'id'    => array( $id . '-conditions' ),
-										'class' => array(
-											'large-text',
-											'code'
-										)
-									) );
-									$ConditionList->setOptionSelectedByKey( $metadata['conditions'] );
-									echo wp_kses( $ConditionList->get(), array(
-										'select' => array( 'name' => array() ),
-										'option' => array(
-											'value'    => array(),
-											'selected' => array()
-										)
-									) );
-									?>
-                                    <span>
-                                <?php _e( 'has been filled/checked by the visitor.', 'double-opt-in' ); ?>
-                            </span>
-                                </div>
-                            </div>
+		/**
+		 * Render the placeholder mapping UI.
+		 *
+		 * @param \WPCF7_ContactForm $post     The contact form.
+		 * @param array              $metadata Form metadata.
+		 * @param string             $id       Form element ID prefix.
+		 * @return void
+		 */
+		private function renderPlaceholderMappingUI( $post, array $metadata, string $id ): void {
+			$formFields = array_keys( $this->getTags( $post ) );
+			$standardPlaceholders = PlaceholderMapper::getStandardPlaceholders();
+			$autoMapping = PlaceholderMapper::autoDetectMapping( $formFields );
+			$customMapping = PlaceholderMapper::getCustomMapping( $post->id(), 'cf7' );
 
-                            <div class="option">
-                                <div class="label">
-                                    <label for="doubleoptin[page]">
-										<?php _e( 'Confirmation Page', 'double-opt-in' ); ?>
-                                    </label>
-                                </div>
-                                <div class="input">
-									<?php wp_dropdown_pages( array(
-										'show_option_none' => __( 'default', 'double-opt-in' ),
-										'name'             => 'doubleoptin[page]',
-										'selected'         => $metadata['page']
-									) ); ?>
-                                    <p>
-										<?php _e( 'Select the page that should be displayed after the user clicks on the confirmation link', 'double-opt-in' ); ?>
-                                    </p>
-                                </div>
-                            </div>
+			// Merge for display (custom takes precedence)
+			$effectiveMapping = array_merge( $autoMapping, $customMapping );
+			?>
+			<div class="box" style="width:100%;">
+				<h2><?php _e( 'Standard Placeholders Mapping', 'double-opt-in' ); ?></h2>
+				<p class="description" style="margin-bottom: 15px;">
+					<?php _e( 'Map your form fields to standard placeholders. This allows you to use the same email template across different forms. Fields are auto-detected based on common naming patterns, but you can override them.', 'double-opt-in' ); ?>
+				</p>
 
-							<?php
-							/**
-							 * Used to render settings for CF7
-							 *
-							 * @param string $output
-							 * @param array  $metadata
-							 *
-							 * @since 3.0.0
-							 */
-							echo apply_filters( 'f12_cf7_formular_settings_after_cf7', '', $metadata );
-
-							/**
-							 * Deprecated - Used to add settings for cf7.
-							 *
-							 * @param string $type
-							 * @param array  $metadata
-							 */
-							do_action( 'f12_cf7_formular_settings_after', 'cf7', $metadata );
+				<table class="widefat" style="margin-bottom: 20px;">
+					<thead>
+						<tr>
+							<th style="width: 200px;"><?php _e( 'Standard Placeholder', 'double-opt-in' ); ?></th>
+							<th style="width: 150px;"><?php _e( 'Auto-Detected', 'double-opt-in' ); ?></th>
+							<th><?php _e( 'Custom Mapping (Override)', 'double-opt-in' ); ?></th>
+						</tr>
+					</thead>
+					<tbody>
+						<?php foreach ( $standardPlaceholders as $placeholder => $config ) :
+							$autoDetected = isset( $autoMapping[ $placeholder ] ) ? $autoMapping[ $placeholder ] : '';
+							$customValue = isset( $customMapping[ $placeholder ] ) ? $customMapping[ $placeholder ] : '';
 							?>
-                        </div>
-
-                        <div class="box" style="width:100%;">
-                            <h2><?php _e( 'Customize your Opt-In Mail', 'double-opt-in' ); ?></h2>
-                            <div class="option">
-                                <div class="label">
-                                    <label for="doubleoptin-recipient">
-                                        <label for="<?php echo esc_attr( $id ); ?>-recipient"><?php echo __( 'To', 'double-opt-in' ); ?></label>
-                                    </label>
-                                </div>
-                                <div class="input">
-                                    <input type="text" id="<?php echo esc_attr( $id ); ?>-recipient"
-                                           name="<?php echo esc_attr( $id ); ?>[recipient]"
-                                           class="large-text code" size="70"
-                                           value="<?php echo esc_attr( $metadata['recipient'] ); ?>"/>
-                                    <p>
-										<?php _e( 'This field defines who will receive the Double-Opt-In mail. Enter one of the following tags that represents the mail for the customer:', 'double-opt-in' ); ?>
-                                    </p>
-                                    <p>
-                                        <code>
-											<?php
-											$arrayTags = $this->getTags( $post );
-											foreach ( $arrayTags as $key => $value ) {
-												$arrayTags[ $key ] = "[" . esc_html( $value ) . "]";
+							<tr>
+								<td>
+									<code>[<?php echo esc_html( $placeholder ); ?>]</code>
+									<br>
+									<small style="color: #666;"><?php echo esc_html( $config['label'] ); ?></small>
+								</td>
+								<td>
+									<?php if ( $autoDetected ) : ?>
+										<span style="color: #46b450;">
+											<code>[<?php echo esc_html( $autoDetected ); ?>]</code>
+										</span>
+									<?php else : ?>
+										<span style="color: #999;"><?php _e( 'Not detected', 'double-opt-in' ); ?></span>
+									<?php endif; ?>
+								</td>
+								<td>
+									<select name="doubleoptin[placeholder_mapping][<?php echo esc_attr( $placeholder ); ?>]"
+									        style="width: 100%; max-width: 300px;">
+										<option value=""><?php
+											if ( $autoDetected ) {
+												printf( __( 'Use auto-detected: [%s]', 'double-opt-in' ), $autoDetected );
+											} else {
+												_e( '-- Select field --', 'double-opt-in' );
 											}
-											echo esc_html( implode( ",", array_filter( $arrayTags ) ) );
-											?>
-                                        </code>
-                                    </p>
-                                </div>
-                            </div>
+										?></option>
+										<?php foreach ( $formFields as $field ) : ?>
+											<option value="<?php echo esc_attr( $field ); ?>"
+												<?php selected( $customValue, $field ); ?>>
+												[<?php echo esc_html( $field ); ?>]
+											</option>
+										<?php endforeach; ?>
+									</select>
+								</td>
+							</tr>
+						<?php endforeach; ?>
+					</tbody>
+				</table>
 
-                            <div class="option">
-                                <div class="label">
-                                    <label for="<?php echo esc_attr( $id ); ?>-sender">
-										<?php echo esc_html( __( 'From', 'double-opt-in' ) ); ?>
-                                    </label>
-                                </div>
-                                <div class="input">
-                                    <input type="text" id="<?php echo esc_attr( $id ); ?>-sender"
-                                           name="<?php echo esc_attr( $id ); ?>[sender]"
-                                           class="large-text code" size="70"
-                                           value="<?php echo esc_attr( $metadata['sender'] ); ?>"/>
-                                    <p>
-										<?php _e( 'This field defines who will sent the mail. You can either enter the e-Mail (e.g.: your-email@yourdomain.de) or use a placeholder (e.g.: [_site_admin_email]).', 'double-opt-in' ); ?>
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div class="option">
-                                <div class="label">
-                                    <label for="<?php echo esc_attr( $id ); ?>-sender">
-										<?php echo esc_html( __( 'From Name', 'double-opt-in' ) ); ?>
-                                    </label>
-                                </div>
-                                <div class="input">
-                                    <input type="text" id="<?php echo esc_attr( $id ); ?>-sender_name"
-                                           name="<?php echo esc_attr( $id ); ?>[sender_name]"
-                                           class="large-text code" size="70"
-                                           value="<?php echo esc_attr( $metadata['sender_name'] ); ?>"/>
-                                    <p>
-										<?php _e( 'This field defines the name of the sender (e.g. Max Mustermann).', 'double-opt-in' ); ?>
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div class="option">
-                                <div class="label">
-                                    <label for="<?php echo esc_attr( $id ); ?>-subject">
-										<?php echo esc_html( __( 'Subject', 'double-opt-in' ) ); ?>
-                                    </label>
-                                </div>
-                                <div class="input">
-                                    <input type="text" id="<?php echo esc_attr( $id ); ?>-subject"
-                                           name="<?php echo esc_attr( $id ); ?>[subject]"
-                                           class="large-text code" size="70"
-                                           value="<?php echo esc_attr( $metadata['subject'] ); ?>"/>
-                                    <p>
-										<?php _e( 'Enter a custom subject for the Double-Opt-In mail (e.g.: Please confirm your registration).', 'double-opt-in' ); ?>
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div class="option">
-                                <div class="label">
-                                    <label for="<?php echo esc_attr( $id ); ?>-body">
-										<?php echo esc_html( __( 'Template', 'double-opt-in' ) ); ?>
-                                    </label>
-                                </div>
-                                <div class="input">
-                                    <div class="preview">
-                                        <div class="preview-item">
-                                            <div class="preview-item-inner <?php if ( $metadata['template'] == 'blank' ) {
-												echo 'active';
-											}; ?>">
-                                                <img src="<?php echo esc_url( plugin_dir_url( dirname( dirname( __FILE__ ) ) ) . 'mails/blank.png' ); ?>"
-                                                     class="f12-cf7-templateloader-preview" data-template="blank"
-                                                     title="Blank"/>
-                                            </div>
-                                        </div>
-                                        <div class="preview-item">
-                                            <div class="preview-item-inner <?php if ( $metadata['template'] == 'newsletter_en' ) {
-												echo 'active';
-											}; ?>">
-                                                <img src="<?php echo esc_url( plugin_dir_url( dirname( dirname( __FILE__ ) ) ) . 'mails/newsletter_en.png' ); ?>"
-                                                     class="f12-cf7-templateloader-preview" title="Newsletter EN"
-                                                     data-template="newsletter_en" alt=""/>
-                                            </div>
-                                        </div>
-                                        <div class="preview-item">
-                                            <div class="preview-item-inner <?php if ( $metadata['template'] == 'newsletter_en_2' ) {
-												echo 'active';
-											}; ?>">
-                                                <img src="<?php echo esc_url( plugin_dir_url( dirname( dirname( __FILE__ ) ) ) . 'mails/newsletter_en_2.png' ); ?>"
-                                                     class="f12-cf7-templateloader-preview" title="Newsletter EN 2"
-                                                     data-template="newsletter_en_2"/>
-                                            </div>
-                                        </div>
-                                        <div class="preview-item">
-                                            <div class="preview-item-inner <?php if ( $metadata['template'] == 'newsletter_en_3' ) {
-												echo 'active';
-											}; ?>">
-                                                <img src="<?php echo esc_url( plugin_dir_url( dirname( dirname( __FILE__ ) ) ) . 'mails/newsletter_en_3.png' ); ?>"
-                                                     class="f12-cf7-templateloader-preview" title="Newsletter EN 3"
-                                                     data-template="newsletter_en_3"/>
-                                            </div>
-                                        </div>
-                                    </div>
-									<?php
-									$TemplateList = new HTMLSelect( $id . '[template]', array(
-										'blank'           => 'blank',
-										'newsletter_en'   => 'newsletter_en',
-										'newsletter_en_2' => 'newsletter_en_2',
-										'newsletter_en_3' => 'newsletter_en_3'
-									), array(
-										'class' => array( 'f12-cf7-templateloader' ),
-										'style' => array( 'display:none;' )
-									) );
-									$TemplateList->setOptionSelectedByKey( $metadata['template'] );
-									echo wp_kses( $TemplateList->get(), array(
-										'select' => array(
-											'style' => array(),
-											'class' => array(),
-											'name'  => array()
-										),
-										'option' => array(
-											'value'    => array(),
-											'selected' => array()
-										)
-									) );
-									?>
-                                </div>
-                            </div>
-
-                            <div class="option">
-                                <div class="label">
-                                    <label for="<?php echo esc_attr( $id ); ?>-body">
-										<?php echo esc_html( __( 'Message body', 'double-opt-in' ) ); ?>
-                                    </label>
-                                </div>
-                                <div class="input">
-                                    <textarea id="<?php echo esc_attr( $id ); ?>-body"
-                                              name="<?php echo esc_attr( $id ); ?>[body]"
-                                              cols="100" rows="18"
-                                              class="large-text code"><?php echo esc_textarea( $metadata['body'] ); ?></textarea>
-                                    <p>
-										<?php _e( 'Enter the Message you want to sent to your customer. Do not forget to add the Double-Opt-In tag ([doubleoptinlink]) e.g.:', 'double-opt-in' ); ?>
-                                        <code>
-                                            &lt;a href="[doubleoptinlink]"&gt;Confirm the registration&lt;/a&gt;
-                                        </code>
-                                    </p>
-                                    <p>
-										<?php _e( 'These placeholders are available for the opt-in Message body: ', 'double-opt-in' ); ?>
-                                    </p>
-                                    <p>
-                                        <code>[doubleoptinlink],[doubleoptin_form_url],[doubleoptin_form_subject],[doubleoptin_form_date],[doubleoptin_form_time],[_site_admin_email],<?php
-											$arrayTags = $this->getTags( $post );
-											foreach ( $arrayTags as $key => $value ) {
-												$arrayTags[ $key ] = "[" . esc_html( $value ) . "]";
-											}
-											echo implode( ",", array_filter( $arrayTags ) );
-											?>
-                                        </code>
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-
-
-						<?php do_action( 'f12_cf7_doubleoptin_admin_panel', $post, $metadata, $id ); ?>
-						<?php wp_nonce_field( 'f12_cf7_doubleoptin_save_form_action', 'f12_cf7_doubleoptin_save_form_nonce' ); ?>
-                    </div>
-                </div>
-            </div>
+				<div style="background: #f9f9f9; padding: 15px; border-radius: 4px; border: 1px solid #ddd;">
+					<h4 style="margin-top: 0;"><?php _e( 'How to use', 'double-opt-in' ); ?></h4>
+					<p style="margin-bottom: 10px;">
+						<?php _e( 'In your email template, use these standard placeholders instead of form-specific ones:', 'double-opt-in' ); ?>
+					</p>
+					<div style="display: flex; flex-wrap: wrap; gap: 10px;">
+						<?php foreach ( $standardPlaceholders as $placeholder => $config ) : ?>
+							<code style="background: #fff; padding: 3px 8px; border: 1px solid #ddd; border-radius: 3px;">
+								[<?php echo esc_html( $placeholder ); ?>]
+							</code>
+						<?php endforeach; ?>
+					</div>
+					<p style="margin-top: 15px; margin-bottom: 0;">
+						<strong><?php _e( 'System Placeholders (always available):', 'double-opt-in' ); ?></strong><br>
+						<code>[doubleoptinlink]</code>,
+						<code>[doubleoptoutlink]</code>,
+						<code>[doubleoptin_form_date]</code>,
+						<code>[doubleoptin_form_time]</code>,
+						<code>[doubleoptin_form_url]</code>
+					</p>
+				</div>
+			</div>
 			<?php
 		}
 	}

@@ -520,3 +520,139 @@
     -moz-border-radius: 50%;
     -webkit-border-radius: 50%;
 }
+
+/**
+ * Dashboard Statistics
+ */
+.doi-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 30px;
+}
+
+.doi-stat-card {
+    background: #fff;
+    border: 1px solid #c3c4c7;
+    border-radius: 6px;
+    padding: 20px;
+    text-align: center;
+    border-left: 4px solid #2271b1;
+}
+
+.doi-stat-card.doi-stat-confirmed {
+    border-left-color: #00a32a;
+}
+
+.doi-stat-card.doi-stat-unconfirmed {
+    border-left-color: #dba617;
+}
+
+.doi-stat-card.doi-stat-rate {
+    border-left-color: #8c5ae0;
+}
+
+.doi-stat-value {
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: #1d2327;
+}
+
+.doi-stat-label {
+    font-size: 13px;
+    color: #646970;
+    margin-top: 6px;
+}
+
+.doi-dashboard-section {
+    margin-bottom: 30px;
+}
+
+.doi-dashboard-section h2 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.doi-view-all {
+    font-size: 13px;
+    font-weight: 400;
+    text-decoration: none;
+}
+
+.doi-activity-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+    border: 1px solid #c3c4c7;
+    border-radius: 4px;
+}
+
+.doi-activity-table th,
+.doi-activity-table td {
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid #f0f0f1;
+}
+
+.doi-activity-table tr:first-child th {
+    background: #f6f7f7;
+    font-weight: 600;
+    color: #1d2327;
+    border-bottom: 1px solid #c3c4c7;
+}
+
+.doi-activity-table tr:last-child td {
+    border-bottom: none;
+}
+
+.doi-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.doi-badge-confirmed {
+    background: #d4edda;
+    color: #155724;
+}
+
+.doi-badge-pending {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.doi-quick-links {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.doi-quick-links li {
+    margin-bottom: 8px;
+}
+
+.doi-quick-links li a {
+    text-decoration: none;
+    color: #2271b1;
+}
+
+.doi-quick-links li a:hover {
+    color: #135e96;
+}
+
+@media screen and (max-width: 960px) {
+    .doi-stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media screen and (max-width: 600px) {
+    .doi-stats-grid {
+        grid-template-columns: 1fr;
+    }
+}

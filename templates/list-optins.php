@@ -156,11 +156,11 @@
 	// form for current page input
 	?>
         <span class="paging-input">
-        <input type="hidden" name="page" value="<?php echo sanitize_text_field( $_GET['page'] ); ?>">
-        <input name="pageNum" class="current-page" type="number" min="1" max="<?php echo $numberOfPages; ?>"
-               value="<?php echo $currentPage; ?>" onchange="this.form.submit()">
+        <input type="hidden" name="page" value="<?php echo esc_attr( sanitize_text_field( $_GET['page'] ) ); ?>">
+        <input name="pageNum" class="current-page" type="number" min="1" max="<?php echo esc_attr( (int) $numberOfPages ); ?>"
+               value="<?php echo esc_attr( (int) $currentPage ); ?>" onchange="this.form.submit()">
             <span class="tablenav-paging-text"> <?php _e( 'of' ); ?><span
-                        class="total-pages"> / <?php echo $numberOfPages; ?></span></span>
+                        class="total-pages"> / <?php echo esc_html( (int) $numberOfPages ); ?></span></span>
             </span>
 	<?php
 

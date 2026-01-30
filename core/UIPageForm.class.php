@@ -25,7 +25,7 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 			] );
 
 			// Check for the nonce and verify it for security
-			if ( isset( $_POST['doi_settings_nonce'] ) && wp_verify_nonce( $_POST['doi_settings_nonce'], 'doi_settings_action' ) ) {
+			if ( isset( $_POST['doi_settings_nonce'] ) && wp_verify_nonce( wp_unslash( $_POST['doi_settings_nonce'] ), 'doi_settings_action' ) ) {
 				$this->get_logger()->notice( 'Nonce verification successful. Proceeding with save.', [
 					'plugin' => $this->domain,
 				] );
@@ -60,11 +60,13 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 				] );
 				$this->save( $settings );
 
-				// Add a success message
-				Messages::getInstance()->add( __( 'Settings updated', 'double-opt-in' ), 'success' );
-				$this->get_logger()->info( 'Success message added to the queue.', [
-					'plugin' => $this->domain,
-				] );
+				// Add a success message (can be suppressed by filter for specific pages)
+				if ( apply_filters( 'f12_cf7_doubleoptin_show_settings_updated_message', true, $this->slug ) ) {
+					Messages::getInstance()->add( __( 'Settings updated', 'double-opt-in' ), 'success' );
+					$this->get_logger()->info( 'Success message added to the queue.', [
+						'plugin' => $this->domain,
+					] );
+				}
 
 			} else {
 				$this->get_logger()->error( 'Nonce verification failed. Settings not saved.', [

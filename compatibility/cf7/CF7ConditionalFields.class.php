@@ -125,7 +125,7 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 				if ( isset( $_POST[ $key ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 					$parameter[ $key ] = sanitize_text_field( $_POST[ $key ] );
 					$this->conditionalFieldsParameter[ $key ] = sanitize_text_field(
-						json_decode( stripslashes( $_POST[ $key ] ) )
+						json_decode( wp_unslash( $_POST[ $key ] ) )
 					);
 
 					$this->get_logger()->debug( 'Conditional field parameter set', [

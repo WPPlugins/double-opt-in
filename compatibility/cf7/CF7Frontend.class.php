@@ -13,6 +13,10 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 	 * Responsible to handle the frontend of the Double OptIn
 	 *
 	 * @package forge12\contactform7\CF7DoubleOptIn
+	 *
+	 * @deprecated 4.0.0 Use \Forge12\DoubleOptIn\Integration\CF7Integration instead.
+	 *             This class is maintained for backward compatibility only.
+	 * @see \Forge12\DoubleOptIn\Integration\CF7Integration
 	 */
 	class CF7Frontend extends OptInFrontend {
 		protected $OptIn = null;
@@ -242,7 +246,21 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 
 				$parameter['formUrl'] = $submission->get_meta( 'url' );
 
-				$body = $this->addPlaceholders( $parameter['body'], $OptIn, $parameter );
+				/**
+				 * Filter to render custom email templates.
+				 *
+				 * Allows replacing the email body with content from custom templates.
+				 *
+				 * @since 4.0.0
+				 *
+				 * @param string $body      The email body content.
+				 * @param string $template  The template key (e.g., 'blank', 'custom_123').
+				 * @param array  $parameter The form parameters.
+				 * @param OptIn  $OptIn     The OptIn object.
+				 */
+				$body = apply_filters( 'f12_cf7_doubleoptin_template_body', $parameter['body'], $parameter['template'], $parameter, $OptIn );
+
+				$body = $this->addPlaceholders( $body, $OptIn, $parameter );
 				$body = apply_filters( 'f12_cf7_doubleoptin_body', $body );
 
 				$OptIn->set_mail_optin( $body );

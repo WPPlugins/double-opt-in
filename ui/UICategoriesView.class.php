@@ -37,7 +37,7 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 			] );
 
 			// Check for nonce and verify it for security
-			if ( isset( $_POST['doi_settings_nonce'] ) && ! wp_verify_nonce( $_POST['doi_settings_nonce'], 'doi_settings_action' ) ) {
+			if ( isset( $_POST['doi_settings_nonce'] ) && ! wp_verify_nonce( wp_unslash( $_POST['doi_settings_nonce'] ), 'doi_settings_action' ) ) {
 				$this->get_logger()->error( 'Nonce verification failed. Aborting category update.', [
 					'plugin' => $this->domain,
 				] );

@@ -15,13 +15,14 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 	 * Description: This plugin allows you to add a double OptIn System to your Contact Form 7 & Avada Forms.
 	 * Text Domain: double-opt-in
 	 * Domain Path: /languages
-	 * Version: 3.1.2
+	 * Version: 3.2.1
 	 * Author: Forge12 Interactive GmbH
 	 * Author URI: https://www.forge12.com
 	 */
-	define( 'FORGE12_OPTIN_VERSION', '3.1.2' );
+	define( 'FORGE12_OPTIN_VERSION', '3.2.1' );
 	define( 'FORGE12_OPTIN_SLUG', 'f12-cf7-doubleoptin' );
 	define( 'FORGE12_OPTIN_BASENAME', plugin_basename( __FILE__ ) );
+	define( 'F12_DOUBLEOPTIN_PLUGIN_FILE', __FILE__ );
 
 
 	/**
@@ -57,6 +58,12 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 	require_once( 'core/Category.class.php' );
 	require_once( 'core/CategoryOptions.class.php' );
 	require_once( 'core/Pagination.class.php' );
+	require_once( 'core/TestEmailBlocker.class.php' );
+
+	/**
+	 * PSR-4 Autoloader for new Enterprise Architecture (v4.0+)
+	 */
+	require_once( 'autoload.php' );
 
 	/**
 	 * Class CF7DoubleOptIn
@@ -166,12 +173,21 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 		private function __construct() {
 			$this->logger = Logger::getInstance();
 
+			// Initialize test email blocker (blocks @example.com during E2E tests)
+			TestEmailBlocker::init();
+
+			// Initialize the DI Container and Service Providers (v4.0+ Enterprise Architecture)
+			$this->initializeContainer();
+
 			if ( ! get_option( 'f12_cf7_doubleoptin_installed_at' ) ) {
 				update_option( 'f12_cf7_doubleoptin_installed_at', time() );
 			}
 
             // Handle Spam Mechanics
             $SpamMechanics = new SpamMechanics($this->logger);
+
+			// Resend Confirmation Mail (Admin AJAX)
+			new \Forge12\DoubleOptIn\Admin\ResendController( $this->logger );
 
 			$this->get_logger()->info( 'Initialization of Forge12 Double Opt-In started', [
 				'plugin' => 'double-opt-in',
@@ -251,6 +267,60 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 
 		public function get_logger() {
 			return $this->logger;
+		}
+
+		/**
+		 * Initialize the DI Container and register Service Providers.
+		 *
+		 * @since 4.0.0
+		 * @return void
+		 */
+		private function initializeContainer(): void {
+			$container = \Forge12\DoubleOptIn\Container\Container::getInstance();
+
+			// Register core services
+			$container->addProvider( new \Forge12\DoubleOptIn\Providers\CoreServiceProvider() );
+
+			// Register event system
+			$container->addProvider( new \Forge12\DoubleOptIn\Providers\EventServiceProvider() );
+
+			// Register repositories and services
+			$container->addProvider( new \Forge12\DoubleOptIn\Providers\RepositoryServiceProvider() );
+
+			// Register email template services
+			$container->addProvider( new \Forge12\DoubleOptIn\Providers\EmailTemplateServiceProvider() );
+
+			// Register form integration system (v4.0+ Event-based Architecture)
+			$container->addProvider( new \Forge12\DoubleOptIn\Providers\IntegrationServiceProvider() );
+
+			// Register form settings services (v4.1+ Central Form Management)
+			$container->addProvider( new \Forge12\DoubleOptIn\Providers\FormSettingsServiceProvider() );
+
+			// Register GDPR compliance services (v3.2.0+)
+			$container->addProvider( new \Forge12\DoubleOptIn\Providers\GdprServiceProvider() );
+
+			// Register RateLimiter as singleton
+			$container->singleton( \Forge12\DoubleOptIn\Service\RateLimiter::class, function () {
+				return new \Forge12\DoubleOptIn\Service\RateLimiter();
+			} );
+
+			// Boot all providers
+			$container->boot();
+
+			$this->get_logger()->info( 'DI Container initialized with Service Providers', [
+				'plugin'    => 'double-opt-in',
+				'component' => 'container',
+			] );
+		}
+
+		/**
+		 * Get the DI Container instance.
+		 *
+		 * @since 4.0.0
+		 * @return \Forge12\DoubleOptIn\Container\Container
+		 */
+		public function getContainer(): \Forge12\DoubleOptIn\Container\Container {
+			return \Forge12\DoubleOptIn\Container\Container::getInstance();
 		}
 
 		/**
@@ -374,5 +444,41 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 		add_cron_jobs();
 		CF7DoubleOptIn::getInstance();
 	} );
+
+	/**
+	 * Display upgrade notice in plugin list when updating to major versions.
+	 *
+	 * @param array  $data     Plugin update data.
+	 * @param object $response Response object from WordPress.org API.
+	 */
+	add_action( 'in_plugin_update_message-' . FORGE12_OPTIN_BASENAME, function ( $data, $response ) {
+		$upgrade_notice = '';
+
+		// Check if this is a major update (e.g., 3.1.x -> 3.2.x)
+		$current_version = FORGE12_OPTIN_VERSION;
+		$new_version     = $response->new_version ?? '';
+
+		if ( empty( $new_version ) ) {
+			return;
+		}
+
+		// Extract major.minor from versions
+		$current_parts = explode( '.', $current_version );
+		$new_parts     = explode( '.', $new_version );
+
+		$current_minor = ( $current_parts[0] ?? '0' ) . '.' . ( $current_parts[1] ?? '0' );
+		$new_minor     = ( $new_parts[0] ?? '0' ) . '.' . ( $new_parts[1] ?? '0' );
+
+		// Show warning for major/minor version changes
+		if ( version_compare( $new_minor, $current_minor, '>' ) ) {
+			$upgrade_notice = sprintf(
+				'</p><div class="notice inline notice-warning notice-alt" style="margin: 10px 0; padding: 10px; border-left-color: #ffb900;"><p><strong>%s</strong></p><p>%s</p></div><p style="display:none;">',
+				esc_html__( '⚠️ Important: Major Update – Please backup before updating!', 'double-opt-in' ),
+				esc_html__( 'This version includes significant changes to the form management system, email templates, and database structure. We strongly recommend creating a full site backup before updating.', 'double-opt-in' )
+			);
+
+			echo wp_kses_post( $upgrade_notice );
+		}
+	}, 10, 2 );
 
 }

@@ -9,12 +9,30 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 	 * Class ControllerCF7
 	 *
 	 * @package forge12\contactform7\CF7OptIn
+	 *
+	 * @deprecated 4.0.0 This controller is part of the legacy system.
+	 *             Use the filter 'f12_cf7_doubleoptin_use_new_integration_system' to switch
+	 *             to the new event-based integration system.
 	 */
 	class ControllerCF7 extends BaseController {
 		/**
 		 * Admin constructor.
 		 */
 		public function on_init() {
+			/**
+			 * Check if the new integration system is active.
+			 * If so, skip loading the legacy classes to avoid duplicate processing.
+			 *
+			 * @since 4.0.0
+			 */
+			if ( apply_filters( 'f12_cf7_doubleoptin_use_new_integration_system', true ) ) {
+				$this->get_logger()->info( 'Legacy CF7 controller skipped - new integration system is active', [
+					'plugin' => 'double-opt-in',
+					'class'  => __CLASS__,
+				] );
+				return;
+			}
+
 			$this->get_logger()->debug( 'CF7 integration on_init started', [
 				'plugin' => 'double-opt-in',
 				'class'  => __CLASS__,

@@ -65,7 +65,7 @@ $admin_email = get_option('admin_email');
                     </td>
                     <td>
                         <?php if ($OptIn->is_confirmed()): ?>
-                            <a href="<?php echo $OptIn->get_link_optout(); ?>&hash=<?php echo $hash; ?>" target="_blank"
+                            <a href="<?php echo esc_url( $OptIn->get_link_optout() . '&hash=' . urlencode( $hash ) ); ?>" target="_blank"
                                class="button"><?php _e('Opt-Out now!', 'double-opt-in'); ?></a>
                         <?php else: /*
                             <a href="<?php echo $OptIn->get_link_optin(); ?>&hash=<?php echo $hash; ?>" target="_blank"

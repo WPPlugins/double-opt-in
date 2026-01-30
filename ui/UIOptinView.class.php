@@ -143,7 +143,7 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 			] );
 
 			// Check for required POST data and nonce verification.
-			if ( ! isset( $_POST['hash'] ) || ! wp_verify_nonce( $_POST['doi_settings_nonce'], 'doi_settings_action' ) ) {
+			if ( ! isset( $_POST['hash'] ) || ! wp_verify_nonce( wp_unslash( $_POST['doi_settings_nonce'] ), 'doi_settings_action' ) ) {
 				$this->get_logger()->error( 'Missing hash or nonce verification failed. Aborting save.', [
 					'plugin' => $this->domain,
 				] );

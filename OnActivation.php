@@ -47,6 +47,9 @@ function createTableOptIn() {
         email varchar(255),
         form LONGTEXT,
         mail_optin LONGTEXT,
+        consent_text TEXT,
+        reminder_sent_at varchar(255) DEFAULT '',
+        mail_reminder LONGTEXT,
         PRIMARY KEY  (id)
     )";
 
@@ -106,30 +109,47 @@ function createTableOptinCategories() {
  * On Activation create the custom table to store the required information
  * for the double opt in system.
  */
-function onActivation() {
+function onActivation( $network_wide = false ) {
 	$logger = Logger::getInstance();
 
 	$logger->info( 'Plugin activation started', [
-		'plugin' => 'double-opt-in',
-		'class'  => __CLASS__ ?? null,
-		'method' => __FUNCTION__,
+		'plugin'       => 'double-opt-in',
+		'network_wide' => $network_wide,
+		'class'        => __CLASS__ ?? null,
+		'method'       => __FUNCTION__,
 	] );
 
-	createTableOptin();
-	$logger->debug( 'createTableOptin executed', [
-		'plugin' => 'double-opt-in',
-	] );
-
-	createTableOptinCategories();
-	$logger->debug( 'createTableOptinCategories executed', [
-		'plugin' => 'double-opt-in',
-	] );
+	if ( is_multisite() && $network_wide ) {
+		$sites = get_sites( [ 'fields' => 'ids', 'number' => 0 ] );
+		foreach ( $sites as $site_id ) {
+			switch_to_blog( $site_id );
+			createTableOptin();
+			createTableOptinCategories();
+			restore_current_blog();
+		}
+	} else {
+		createTableOptin();
+		createTableOptinCategories();
+	}
 
 	$logger->info( 'Plugin activation completed', [
-		'plugin' => 'double-opt-in',
-		'class'  => __CLASS__ ?? null,
-		'method' => __FUNCTION__,
+		'plugin'       => 'double-opt-in',
+		'network_wide' => $network_wide,
+		'class'        => __CLASS__ ?? null,
+		'method'       => __FUNCTION__,
 	] );
 }
 
 register_activation_hook( plugin_dir_path(__FILE__).'CF7DoubleOptIn.class.php', '\forge12\contactform7\CF7DoubleOptIn\onActivation' );
+
+add_action( 'wp_initialize_site', function ( $new_site ) {
+	if ( ! is_plugin_active_for_network(
+		plugin_basename( __DIR__ . '/CF7DoubleOptIn.class.php' )
+	) ) {
+		return;
+	}
+	switch_to_blog( $new_site->blog_id );
+	createTableOptin();
+	createTableOptinCategories();
+	restore_current_blog();
+}, 900 );

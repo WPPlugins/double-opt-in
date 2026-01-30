@@ -62,13 +62,13 @@ function f12_cf7_doubleoptin_maybe_show_review_notice() {
 			   class="button button-primary">
 				<?php _e( 'Leave a review now', 'double-opt-in' ); ?>
 			</a>
-			<a href="<?php echo esc_url( add_query_arg( 'f12_cf7_doubleoptin_review_remind', '1' ) ); ?>"
+			<a href="<?php echo esc_url( wp_nonce_url( add_query_arg( 'f12_cf7_doubleoptin_review_remind', '1' ), 'doi_review_action' ) ); ?>"
 			   class="button">
 				<?php _e( 'Remind me later', 'double-opt-in' ); ?>
 			</a>
-			<a href="<?php echo esc_url( add_query_arg( 'f12_cf7_doubleoptin_review_dismissed', '1' ) ); ?>"
+			<a href="<?php echo esc_url( wp_nonce_url( add_query_arg( 'f12_cf7_doubleoptin_review_dismissed', '1' ), 'doi_review_action' ) ); ?>"
 			   class="button">
-				<?php _e( 'Don’t ask again', 'double-opt-in' ); ?>
+				<?php _e( "Don't ask again", 'double-opt-in' ); ?>
 			</a>
 		</p>
 	</div>
@@ -79,6 +79,16 @@ function f12_cf7_doubleoptin_maybe_show_review_notice() {
  * Verarbeitet Klicks auf die Links der Review-Notice.
  */
 function f12_cf7_doubleoptin_handle_review_actions() {
+	// Only process if user is admin
+	if ( ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+
+	// Verify nonce for CSRF protection
+	if ( ! isset( $_GET['_wpnonce'] ) || ! wp_verify_nonce( wp_unslash( $_GET['_wpnonce'] ), 'doi_review_action' ) ) {
+		return;
+	}
+
 	if ( isset( $_GET['f12_cf7_doubleoptin_review_dismissed'] ) ) {
 		update_option( 'f12_cf7_doubleoptin_review_dismissed', true );
 	}

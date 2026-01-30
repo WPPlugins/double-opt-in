@@ -19,6 +19,24 @@ namespace forge12\contactform7\CF7DoubleOptIn {
         class AvadaFormSubmit extends \Fusion_Form_Submit
         {
             /**
+             * Flag to skip security checks during opt-in confirmation.
+             *
+             * @var bool
+             */
+            private $skip_security_checks = false;
+
+            /**
+             * Set whether to skip security checks.
+             *
+             * @param bool $skip Whether to skip.
+             *
+             * @return void
+             */
+            public function set_skip_security_checks( $skip ) {
+                $this->skip_security_checks = (bool) $skip;
+            }
+
+            /**
              * Proces nonce, recaptcha and similar checks.
              * Dies if checks fail.
              *
@@ -33,7 +51,17 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 			        'plugin' => 'double-opt-in',
 			        'class'  => __CLASS__,
 			        'method' => __METHOD__,
+			        'skip_security' => $this->skip_security_checks,
 		        ] );
+
+		        // Skip security checks during opt-in confirmation
+		        // (form was already validated during initial submission)
+		        if ( $this->skip_security_checks ) {
+			        $logger->debug( 'Skipping security checks for opt-in confirmation', [
+				        'plugin' => 'double-opt-in',
+			        ] );
+			        return;
+		        }
 
 		        // Verify the form submission nonce.
 		        // check_ajax_referer( 'fusion_form_nonce', 'fusion_form_nonce' );

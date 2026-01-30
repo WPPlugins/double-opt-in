@@ -4,6 +4,7 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 
 	use Forge12\Shared\Logger;
 	use Forge12\Shared\LoggerInterface;
+	use Forge12\DoubleOptIn\EmailTemplates\EmailTemplateIntegration;
 
 	if ( ! defined( 'ABSPATH' ) ) {
 		exit;
@@ -14,6 +15,11 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 	 * Add the OptIn Options to the Avada Form
 	 *
 	 * @package forge12\contactform7\CF7OptIn
+	 *
+	 * @deprecated 4.0.0 Use \Forge12\DoubleOptIn\Integration\AvadaIntegration instead.
+	 *             This class is maintained for backward compatibility only.
+	 * @see \Forge12\DoubleOptIn\Integration\AvadaIntegration
+	 * @see \Forge12\DoubleOptIn\Integration\AdminPanelInterface
 	 */
 	class AvadaFormOptions {
 		private LoggerInterface $logger;
@@ -282,6 +288,165 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 
 
 		/**
+		 * Render custom template options HTML.
+		 *
+		 * @param array $metadata Current form metadata.
+		 * @return string HTML for custom template selection.
+		 */
+		private function renderCustomTemplateOptions( array $metadata ): string {
+			$html = '';
+
+			try {
+				if ( ! class_exists( EmailTemplateIntegration::class ) ) {
+					return $html;
+				}
+
+				$integration = new EmailTemplateIntegration();
+				$customTemplates = $integration->getCustomTemplates();
+
+				if ( empty( $customTemplates ) ) {
+					return $html;
+				}
+
+				$selectedTemplate = $metadata['template'] ?? '';
+
+				// Enqueue styles and scripts via admin_footer
+				add_action( 'admin_footer', function() {
+					?>
+					<script type="text/javascript">
+						jQuery(document).ready(function($) {
+							$('.avada-custom-template-preview').on('click', function() {
+								var template = $(this).data('template');
+								$('.f12-cf7-templateloader').val(template).trigger('change');
+								$('.avada-custom-template-preview').removeClass('active');
+								$(this).addClass('active');
+							});
+						});
+					</script>
+					<style type="text/css">
+						.avada-custom-templates-section {
+							margin-top: 20px;
+							padding-top: 20px;
+							border-top: 1px solid #ddd;
+						}
+						.avada-custom-templates-section h4 {
+							margin-bottom: 10px;
+							font-size: 14px;
+						}
+						.avada-custom-templates-list {
+							display: flex;
+							flex-wrap: wrap;
+							gap: 10px;
+							margin-top: 10px;
+						}
+						.avada-custom-template-preview {
+							width: 120px;
+							height: 80px;
+							background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+							border-radius: 4px;
+							display: flex;
+							flex-direction: column;
+							align-items: center;
+							justify-content: center;
+							color: #fff;
+							cursor: pointer;
+							transition: transform 0.2s, box-shadow 0.2s;
+							border: 3px solid transparent;
+						}
+						.avada-custom-template-preview:hover {
+							transform: translateY(-2px);
+							box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+						}
+						.avada-custom-template-preview.active {
+							border-color: #0073aa;
+							box-shadow: 0 0 0 2px #0073aa;
+						}
+						.avada-custom-template-preview .template-icon {
+							font-size: 20px;
+							margin-bottom: 5px;
+						}
+						.avada-custom-template-preview .template-name {
+							font-size: 10px;
+							font-weight: 600;
+							text-align: center;
+							padding: 0 5px;
+							white-space: nowrap;
+							overflow: hidden;
+							text-overflow: ellipsis;
+							max-width: 100%;
+						}
+					</style>
+					<?php
+				} );
+
+				$html .= '<div class="avada-custom-templates-section">';
+				$html .= '<h4>' . __( 'Custom Templates', 'double-opt-in' ) . '</h4>';
+				$html .= '<p style="color: #666; font-size: 12px; margin-bottom: 10px;">';
+				$html .= __( 'Or select a custom template:', 'double-opt-in' );
+				$html .= ' <a href="' . esc_url( admin_url( 'admin.php?page=f12-cf7-doubleoptin_f12-doi-email-templates' ) ) . '" target="_blank">';
+				$html .= __( 'Manage', 'double-opt-in' ) . ' →';
+				$html .= '</a></p>';
+				$html .= '<div class="avada-custom-templates-list">';
+
+				foreach ( $customTemplates as $template ) {
+					$templateKey = 'custom_' . $template['id'];
+					$isActive = $selectedTemplate === $templateKey;
+
+					$html .= '<div class="avada-custom-template-preview ' . ( $isActive ? 'active' : '' ) . '" ';
+					$html .= 'data-template="' . esc_attr( $templateKey ) . '" ';
+					$html .= 'title="' . esc_attr( $template['title'] ) . '">';
+					$html .= '<span class="template-icon">✉</span>';
+					$html .= '<span class="template-name">' . esc_html( $template['title'] ) . '</span>';
+					$html .= '</div>';
+				}
+
+				$html .= '</div>'; // .avada-custom-templates-list
+				$html .= '</div>'; // .avada-custom-templates-section
+
+			} catch ( \Exception $e ) {
+				$this->get_logger()->error( 'Failed to render custom template options', [
+					'plugin' => 'double-opt-in',
+					'error'  => $e->getMessage(),
+				] );
+			}
+
+			return $html;
+		}
+
+		/**
+		 * Get available email templates including custom ones.
+		 *
+		 * @return array Array of template key => label.
+		 */
+		private function getAvailableTemplates(): array {
+			$templates = [
+				'blank'           => 'blank',
+				'newsletter_en'   => 'newsletter_en',
+				'newsletter_en_2' => 'newsletter_en_2',
+				'newsletter_en_3' => 'newsletter_en_3',
+			];
+
+			// Add custom templates from the Email Template Editor
+			try {
+				if ( class_exists( EmailTemplateIntegration::class ) ) {
+					$integration = new EmailTemplateIntegration();
+					$customTemplates = $integration->getCustomTemplates();
+
+					foreach ( $customTemplates as $template ) {
+						$templates[ 'custom_' . $template['id'] ] = $template['title'] . ' (' . __( 'Custom', 'double-opt-in' ) . ')';
+					}
+				}
+			} catch ( \Exception $e ) {
+				$this->get_logger()->error( 'Failed to load custom templates', [
+					'plugin' => 'double-opt-in',
+					'error'  => $e->getMessage(),
+				] );
+			}
+
+			return $templates;
+		}
+
+		/**
 		 * @return array
 		 */
 		private function getCategories() {
@@ -319,6 +484,9 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 		/**
 		 * Show the backend double opt in options
 		 *
+		 * Displays a notice with link to central form management.
+		 * Full settings are now managed centrally in the Forms admin page.
+		 *
 		 * @param array $tab_data
 		 *
 		 * @return array
@@ -326,124 +494,54 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 		public function render( $tab_data ) {
 			global $post;
 
-			$this->get_logger()->debug( 'Rendering Avada settings panel', [
+			$this->get_logger()->debug( 'Rendering Avada settings panel notice', [
 				'plugin'  => 'double-opt-in',
 				'class'   => __CLASS__,
 				'method'  => __METHOD__,
 				'post_id' => $post->ID ?? null,
 			] );
 
-			$metadata = CF7DoubleOptIn::getInstance()->getParameter( $post->ID );
+			$metadata   = CF7DoubleOptIn::getInstance()->getParameter( $post->ID );
+			$centralUrl = admin_url( 'admin.php?page=f12-cf7-doubleoptin_forms' );
+			$isEnabled  = isset( $metadata['enable'] ) && $metadata['enable'] == 1;
 
-			$checked = '';
-			if ( $metadata['enable'] == 1 ) {
-				$checked = 'checked="checked"';
-			}
+			// Build the status HTML
+			$statusHtml = $isEnabled
+				? '<span style="display: inline-block; padding: 4px 12px; background: #d4edda; color: #155724; border-radius: 3px; font-weight: 500;">' . __( 'Enabled', 'double-opt-in' ) . '</span>'
+				: '<span style="display: inline-block; padding: 4px 12px; background: #f8d7da; color: #721c24; border-radius: 3px; font-weight: 500;">' . __( 'Disabled', 'double-opt-in' ) . '</span>';
 
-			$TemplateList = new HTMLSelect(
-				'_fusion[doubleoptin][template]',
-				[
-					'blank'           => 'blank',
-					'newsletter_en'   => 'newsletter_en',
-					'newsletter_en_2' => 'newsletter_en_2',
-					'newsletter_en_3' => 'newsletter_en_3'
-				],
-				[
-					'class' => [ 'f12-cf7-templateloader' ],
-					'style' => [ 'display:none;' ]
-				]
+			// Build the notice HTML
+			$noticeHtml = sprintf(
+				'<div style="padding: 20px; background: #fff; border: 1px solid #c3c4c7; border-radius: 4px;">' .
+				'<h3 style="margin-top: 0;">%s</h3>' .
+				'<div style="display: flex; align-items: center; gap: 15px; margin-bottom: 20px;">' .
+				'<span style="font-weight: 600;">%s</span> %s' .
+				'</div>' .
+				'<p style="color: #666; margin-bottom: 20px;">%s</p>' .
+				'<a href="%s" class="button button-primary" target="_blank">%s</a>' .
+				'</div>',
+				__( 'Double Opt-In Settings', 'double-opt-in' ),
+				__( 'Status:', 'double-opt-in' ),
+				$statusHtml,
+				__( 'Double Opt-In settings are now managed centrally. Use the button below to configure this form.', 'double-opt-in' ),
+				esc_url( $centralUrl ),
+				__( 'Configure Double Opt-In', 'double-opt-in' )
 			);
-			$TemplateList->setOptionSelectedByKey( $metadata['template'] );
 
 			$fields = [
 				[
-					'id'          => 'doubleoptin[enable]',
-					'label'       => __( 'Enable', 'double-opt-in' ),
-					'value'       => [ 1 => __( 'Enable', 'double-opt-in' ) ],
-					'description' => __( 'Enable this checkbox to activate the Double-Opt-In Mail for this formular.', 'double-opt-in' ) . '</p></div><div class="pyre_field"><p><input type="checkbox" id="pyre_doubleoptin[enable]" name="_fusion[doubleoptin][enable]" value="1" ' . $checked . '>',
-					'default'     => 0,
+					'id'          => 'doubleoptin_notice',
+					'label'       => '',
+					'description' => $noticeHtml,
+					'default'     => '',
 					'dependency'  => '',
 					'type'        => 'custom'
-				],
-				[
-					'id'          => 'doubleoptin[category]',
-					'label'       => __( 'Category', 'double-opt-in' ),
-					'choices'     => $this->getCategories(),
-					'description' => __( 'Select the category for the Opt-In.', 'double-opt-in' ),
-					'default'     => 0,
-					'dependency'  => '',
-					'type'        => 'select'
-				],
-				[
-					'id'          => 'doubleoptin[page]',
-					'label'       => __( 'Confirmation Page', 'double-opt-in' ),
-					'choices'     => $this->getPages(),
-					'description' => __( 'Select the page that should be displayed after the user clicks on the confirmation link', 'double-opt-in' ),
-					'default'     => 0,
-					'dependency'  => '',
-					'type'        => 'select'
-				],
-				[
-					'id'          => 'doubleoptin[recipient]',
-					'label'       => __( 'To', 'double-opt-in' ),
-					'description' => __( 'This field defines who will receive the Double-Opt-In mail. Use the "Field Name" defined for the User E-Mail.', 'double-opt-in' ),
-					'default'     => '',
-					'dependency'  => '',
-					'type'        => 'text'
-				],
-				[
-					'id'          => 'doubleoptin[sender]',
-					'label'       => __( 'From E-Mail', 'double-opt-in' ),
-					'choices'     => $metadata['sender'],
-					'description' => __( 'This field defines who will sent the mail. You can either enter the e-Mail (e.g.: your-email@yourdomain.de) or use a placeholder (e.g.: [_site_admin_email]).', 'double-opt-in' ),
-					'default'     => '',
-					'dependency'  => '',
-					'type'        => 'text'
-				],
-				[
-					'id'          => 'doubleoptin[sender_name]',
-					'label'       => __( 'From Name', 'double-opt-in' ),
-					'choices'     => $metadata['sender_name'],
-					'description' => __( 'This field defines the name for outgoing mails.', 'double-opt-in' ),
-					'default'     => '',
-					'dependency'  => '',
-					'type'        => 'text'
-				],
-				[
-					'id'          => 'doubleoptin[subject]',
-					'label'       => __( 'Subject', 'double-opt-in' ),
-					'choices'     => $metadata['subject'],
-					'description' => __( 'Enter a custom subject for the Double-Opt-In mail (e.g.: Please confirm your registration).', 'double-opt-in' ),
-					'default'     => '',
-					'dependency'  => '',
-					'type'        => 'text'
-				],
-				[
-					'id'          => 'doubleoptin[template]',
-					'label'       => __( 'Template', 'double-opt-in' ),
-					'description' => __( 'Pick the Template for your double opt-in Mail.', 'double-opt-in' ) . '</p></div><div class="pyre_field"><p>' . $TemplateList->get(),
-					'default'     => 0,
-					'dependency'  => '',
-					'type'        => 'custom'
-				],
-				[
-					'id'          => 'doubleoptin[body]',
-					'label'       => __( 'Message body', 'double-opt-in' ),
-					'choices'     => $metadata['body'],
-					'description' => __( 'Enter the Message you want to sent to your customer. Do not forget to add the Double-Opt-In tag ([doubleoptinlink]) e.g.: <pre><code>&lt;a href="[doubleoptinlink]"&gt;Confirm the registration&lt;/a&gt;</code></pre>', 'double-opt-in' ),
-					'default'     => '',
-					'dependency'  => '',
-					'type'        => 'textarea'
 				],
 			];
 
-			$tab_data['f12cf7doubleoptin']['fields'] = apply_filters(
-				'f12_cf7_formular_settings_after_avada',
-				$fields,
-				$metadata
-			);
+			$tab_data['f12cf7doubleoptin']['fields'] = $fields;
 
-			$this->get_logger()->debug( 'Avada settings panel rendered', [
+			$this->get_logger()->debug( 'Avada settings panel notice rendered', [
 				'plugin'  => 'double-opt-in',
 				'post_id' => $post->ID ?? null,
 			] );

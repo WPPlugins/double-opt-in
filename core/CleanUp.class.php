@@ -2,6 +2,10 @@
 
 namespace forge12\contactform7\CF7DoubleOptIn {
 
+	use Forge12\DoubleOptIn\Container\Container;
+	use Forge12\DoubleOptIn\EventSystem\EventDispatcherInterface;
+	use Forge12\DoubleOptIn\Events\Lifecycle\OptInDeletedEvent;
+	use Forge12\DoubleOptIn\Events\Lifecycle\OptInExpiredEvent;
 	use Forge12\Shared\LoggerInterface;
 
 	if(!defined('ABSPATH')){
@@ -19,28 +23,56 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 	    {
 		    $this->logger = $logger;
 
-		    $this->get_logger()->info( 'Daily opt-in cleaner initialized.', [
-			    'plugin' => 'double-opt-in',
-			    'class'  => __CLASS__,
-		    ] );
+		    $this->logger->info(
+			    'Daily opt-in cleaner initialized.',
+			    [
+				    'plugin' => 'double-opt-in',
+				    'class'  => static::class,
+			    ]
+		    );
 
-		    $this->get_logger()->debug( 'Scheduling daily cleanup action for unconfirmed opt-ins.', [
-			    'plugin'   => 'double-opt-in',
-			    'hook'     => 'dailyOptinClear',
-			    'callback' => 'removeUnconfirmedOptins',
-		    ] );
-		    add_action('dailyOptinClear', array($this, 'removeUnconfirmedOptins'));
+		    $this->registerHooks();
+	    }
 
-		    $this->get_logger()->debug( 'Scheduling daily cleanup action for confirmed opt-ins.', [
-			    'plugin'   => 'double-opt-in',
-			    'hook'     => 'dailyOptinClear',
-			    'callback' => 'removeConfirmedOptins',
-		    ] );
-		    add_action('dailyOptinClear', array($this, 'removeConfirmedOptins'));
+	    /**
+	     * Register all WordPress hooks for the opt-in cleanup.
+	     */
+	    private function registerHooks(): void
+	    {
+		    add_action('dailyOptinClear', [$this, 'handleDailyOptinCleanup']);
 
-		    $this->get_logger()->info( 'All daily cleanup actions have been scheduled.', [
-			    'plugin' => 'double-opt-in',
-		    ] );
+		    $this->logger->debug(
+			    'Daily opt-in cleanup hook registered.',
+			    [
+				    'plugin' => 'double-opt-in',
+				    'hook'   => 'dailyOptinClear',
+				    'handler'=> 'handleDailyOptinCleanup',
+			    ]
+		    );
+	    }
+
+	    /**
+	     * Central dispatcher for daily opt-in cleanup.
+	     * Keeps cron infrastructure separated from business logic.
+	     */
+	    public function handleDailyOptinCleanup(): void
+	    {
+		    $this->logger->info(
+			    'Executing daily opt-in cleanup.',
+			    [
+				    'plugin' => 'double-opt-in',
+			    ]
+		    );
+
+		    $this->removeUnconfirmedOptins();
+		    $this->removeConfirmedOptins();
+
+		    $this->logger->info(
+			    'Daily opt-in cleanup finished.',
+			    [
+				    'plugin' => 'double-opt-in',
+			    ]
+		    );
 	    }
 
 		public function get_logger(): LoggerInterface{
@@ -50,68 +82,85 @@ namespace forge12\contactform7\CF7DoubleOptIn {
         /**
          * Delete the given hash entry
          */
-	    public function deleteByHash($hash){
+	    public function deleteByHash(string $hash): int|false{
+		    // Authorization check (fail fast)
+		    if (!current_user_can('manage_options')) {
+			    $this->get_logger()->warning('Unauthorized attempt to delete opt-in entry.', [
+				    'plugin'              => 'double-opt-in',
+				    'method'              => __METHOD__,
+				    'user_id'             => get_current_user_id(),
+				    'required_capability' => 'manage_options',
+			    ]);
+
+			    return false;
+		    }
+
+		    // Input validation
+		    $hash = trim($hash);
+		    if ($hash === '') {
+			    $this->get_logger()->error('Deletion aborted due to invalid hash value.', [
+				    'plugin' => 'double-opt-in',
+				    'method' => __METHOD__,
+			    ]);
+
+			    return false;
+		    }
+
+		    global $wpdb;
+
 		    // Log the start of the deletion attempt.
 		    $this->get_logger()->info( 'Attempting to delete opt-in entry by hash.', [
 			    'plugin' => 'double-opt-in',
 			    'hash'   => $hash,
 		    ] );
 
-		    if(current_user_can('manage_options')){
-			    // Log the user's permission.
-			    $this->get_logger()->info( 'User has sufficient permissions to perform the deletion.', [
+		    $table_name = $wpdb->prefix . 'f12_cf7_doubleoptin';
+
+		    $this->get_logger()->info('Deleting opt-in entry by hash.', [
+			    'plugin' => 'double-opt-in',
+			    'method' => __METHOD__,
+			    'hash'   => $hash,
+		    ]);
+
+		    $sql = $wpdb->prepare(
+			    "DELETE FROM {$table_name} WHERE hash = %s",
+			    $hash
+		    );
+
+		    $result = $wpdb->query($sql);
+
+		    if ($result === false) {
+			    $this->get_logger()->error('Database error while deleting opt-in entry.', [
 				    'plugin' => 'double-opt-in',
-				    'user_id' => get_current_user_id(),
-			    ] );
+				    'method' => __METHOD__,
+				    'hash'   => $hash,
+				    'error'  => $wpdb->last_error,
+			    ]);
 
-			    global $wpdb;
-			    $tableName = 'f12_cf7_doubleoptin';
-			    $wpTableName = $wpdb->prefix . $tableName;
-
-			    // Using a prepared statement is safer to prevent SQL injection. The original code is vulnerable.
-			    $query = $wpdb->prepare('DELETE FROM ' . $wpTableName . ' WHERE hash=%s', $hash);
-
-			    // Log the query before execution.
-			    $this->get_logger()->debug( 'Executing database query to delete by hash.', [
-				    'plugin' => 'double-opt-in',
-				    'query'  => $query,
-			    ] );
-
-			    $result = $wpdb->query($query);
-
-			    if ($result === false) {
-				    // Log an error if the query failed.
-				    $this->get_logger()->error( 'Failed to delete opt-in by hash.', [
-					    'plugin' => 'double-opt-in',
-					    'hash'   => $hash,
-					    'error'  => $wpdb->last_error,
-				    ] );
-			    } else if ($result === 0) {
-				    // Log a warning if no rows were affected.
-				    $this->get_logger()->warning( 'No rows were deleted for the provided hash. It might not exist.', [
-					    'plugin' => 'double-opt-in',
-					    'hash'   => $hash,
-				    ] );
-			    } else {
-				    // Log a successful deletion.
-				    $this->get_logger()->notice( 'Opt-in entry successfully deleted by hash.', [
-					    'plugin'       => 'double-opt-in',
-					    'hash'         => $hash,
-					    'rows_deleted' => $result,
-				    ] );
-			    }
-
-			    return $result;
+			    return false;
 		    }
 
-		    // Log the permission failure.
-		    $this->get_logger()->warning( 'User does not have sufficient permissions to delete an opt-in entry.', [
-			    'plugin' => 'double-opt-in',
-			    'user_id' => get_current_user_id(),
-			    'required_capability' => 'manage_options',
-		    ] );
+		    if ($result === 0) {
+			    $this->get_logger()->notice('No opt-in entry found for provided hash.', [
+				    'plugin' => 'double-opt-in',
+				    'method' => __METHOD__,
+				    'hash'   => $hash,
+			    ]);
 
-		    return false;
+			    return 0;
+		    }
+
+		    $this->get_logger()->notice('Opt-in entry successfully deleted.', [
+			    'plugin'       => 'double-opt-in',
+			    'method'       => __METHOD__,
+			    'hash'         => $hash,
+			    'rows_deleted' => $result,
+		    ]);
+
+		    // Dispatch typed event for new event-driven architecture
+		    $this->dispatchOptInDeletedEvent( $hash, 'manual', get_current_user_id() );
+
+		    return $result;
 	    }
 
         /**
@@ -119,82 +168,131 @@ namespace forge12\contactform7\CF7DoubleOptIn {
          * @param $timestamp
          * @param int $optin
          */
-	    private function removeOlderThan($timestamp, $optin = 0)
+	    private function removeOlderThan(int $timestamp, int $optin = 0): void
 	    {
-		    // Log the start of the cleanup process.
-		    $this->get_logger()->info( 'Starting cleanup of opt-in entries older than a specific timestamp.', [
-			    'plugin'   => 'double-opt-in',
-			    'timestamp' => $timestamp,
-			    'status'   => $optin === 1 ? 'confirmed' : 'unconfirmed',
-		    ] );
+		    // Defensive validation: timestamp must be plausible
+		    if ($timestamp <= 0) {
+			    $this->get_logger()->warning(
+				    'Aborted opt-in cleanup due to invalid timestamp.',
+				    [
+					    'plugin'    => 'double-opt-in',
+					    'timestamp' => $timestamp,
+				    ]
+			    );
+			    return;
+		    }
+
+		    // Normalize opt-in status (allow only 0 or 1)
+		    $optin = ($optin === 1) ? 1 : 0;
+
+		    $statusLabel = ($optin === 1) ? 'confirmed' : 'unconfirmed';
+
+		    $this->get_logger()->info(
+			    'Starting cleanup of opt-in entries older than timestamp.',
+			    [
+				    'plugin'    => 'double-opt-in',
+				    'timestamp' => $timestamp,
+				    'status'    => $statusLabel,
+			    ]
+		    );
 
 		    global $wpdb;
-		    $tableName = 'f12_cf7_doubleoptin';
-		    $wpTableName = $wpdb->prefix . $tableName;
+		    $tableName   = $wpdb->prefix . 'f12_cf7_doubleoptin';
+		    $dateTime    = gmdate('Y-m-d H:i:s', $timestamp);
 
-		    // Use a prepared statement to prevent SQL injection. The original code is vulnerable.
-		    $query = $wpdb->prepare( 'DELETE FROM ' . $wpTableName . ' WHERE createtime < %s AND doubleoptin = %d', date('Y-m-d H:i:s', $timestamp), $optin );
+		    // Prepare SQL securely (OWASP-compliant)
+		    $sql = $wpdb->prepare("DELETE FROM {$tableName} WHERE createtime < %s AND doubleoptin = %d",
+			    $dateTime,
+			    $optin
+		    );
 
-		    // Log the query before execution.
-		    $this->get_logger()->debug( 'Executing database query to remove old entries.', [
-			    'plugin' => 'double-opt-in',
-			    'query'  => $query,
-		    ] );
+		    $this->get_logger()->debug(
+			    'Executing opt-in cleanup query.',
+			    [
+				    'plugin'   => 'double-opt-in',
+				    'sql'      => $sql,
+				    'datetime' => $dateTime,
+			    ]
+		    );
 
-		    $result = $wpdb->query($query);
+		    $result = $wpdb->query($sql);
 
 		    if ($result === false) {
-			    // Log an error if the query failed.
-			    $this->get_logger()->error( 'Failed to remove old opt-in entries.', [
-				    'plugin' => 'double-opt-in',
-				    'error'  => $wpdb->last_error,
-			    ] );
-		    } else {
-			    // Log the successful cleanup and the number of rows deleted.
-			    $this->get_logger()->notice( 'Successfully removed ' . $result . ' old opt-in entries.', [
-				    'plugin'       => 'double-opt-in',
-				    'rows_deleted' => $result,
-				    'status'       => $optin === 1 ? 'confirmed' : 'unconfirmed',
-			    ] );
+			    $this->get_logger()->error(
+				    'Database error while removing old opt-in entries.',
+				    [
+					    'plugin'      => 'double-opt-in',
+					    'wpdb_error'  => $wpdb->last_error,
+					    'status'      => $statusLabel,
+				    ]
+			    );
+			    return;
+		    }
+
+		    $this->get_logger()->notice(
+			    'Opt-in cleanup completed successfully.',
+			    [
+				    'plugin'        => 'double-opt-in',
+				    'rows_deleted'  => (int) $result,
+				    'status'        => $statusLabel,
+				    'older_than'    => $dateTime,
+			    ]
+		    );
+
+		    // Dispatch typed event for new event-driven architecture
+		    if ( (int) $result > 0 ) {
+			    $this->dispatchOptInExpiredEvent( $statusLabel, (int) $result, $timestamp );
 		    }
 	    }
 
         /**
          * Delete all DOI entries
          */
-	    public function reset(){
-		    $this->get_logger()->critical( 'A full reset of the double-opt-in table has been requested.', [
-			    'plugin' => 'double-opt-in',
-			    'action' => 'reset',
-			    'note'   => 'This action will permanently delete ALL data from the table.',
-		    ] );
+	    public function reset(): bool{
+		    // Authorization check (fail fast)
+		    if (!current_user_can('manage_options')) {
+			    $this->get_logger()->warning('Unauthorized attempt to reset double-opt-in table.', [
+				    'plugin'  => 'double-opt-in',
+				    'method'  => __METHOD__,
+				    'user_id' => get_current_user_id(),
+			    ]);
 
+			    return false;
+		    }
 		    global $wpdb;
-		    $tableName = 'f12_cf7_doubleoptin';
-		    $wpTableName = $wpdb->prefix . $tableName;
 
-		    // Use a prepared statement even for a full table reset to log the action properly.
-		    $query = 'DELETE FROM ' . $wpTableName;
+		    $table_name = $wpdb->prefix . 'f12_cf7_doubleoptin';
 
-		    $this->get_logger()->warning( 'Executing a full table reset query. This is irreversible.', [
+		    $this->get_logger()->critical('Confirmed full reset of double-opt-in table requested.', [
 			    'plugin' => 'double-opt-in',
-			    'table'  => $wpTableName,
-			    'query'  => $query,
-		    ] );
+			    'method' => __METHOD__,
+			    'table'  => $table_name,
+			    'note'   => 'This operation will permanently delete ALL records.',
+		    ]);
 
-		    $result = $wpdb->query($query);
+		    // TRUNCATE is faster and safer for full table resets
+		    $sql = "TRUNCATE TABLE {$table_name}";
+
+		    $result = $wpdb->query($sql);
 
 		    if ($result === false) {
-			    $this->get_logger()->error( 'Failed to perform a full table reset.', [
+			    $this->get_logger()->error('Failed to reset double-opt-in table.', [
 				    'plugin' => 'double-opt-in',
+				    'method' => __METHOD__,
+				    'table'  => $table_name,
 				    'error'  => $wpdb->last_error,
-			    ] );
-		    } else {
-			    $this->get_logger()->emergency( 'Full table reset successfully completed.', [
-				    'plugin'       => 'double-opt-in',
-				    'rows_deleted' => $result,
-			    ] );
+			    ]);
+
+			    return false;
 		    }
+
+		    $this->get_logger()->notice('Double-opt-in table has been fully reset.', [
+			    'plugin' => 'double-opt-in',
+			    'method' => __METHOD__,
+			    'table'  => $table_name,
+		    ]);
+
+		    return true;
 	    }
 
         /**
@@ -203,48 +301,89 @@ namespace forge12\contactform7\CF7DoubleOptIn {
          *
          * Use force to delete confirmed opt-ins in the database settings.
          */
-	    public function removeUnconfirmedOptins($force = false)
+	    public function removeUnconfirmedOptins(bool $force = false): void
 	    {
-		    $this->get_logger()->info( 'Starting removal process for unconfirmed opt-ins.', [
+		    $logger = $this->get_logger();
+
+		    $logger->info('Starting unconfirmed opt-in cleanup process.', [
 			    'plugin' => 'double-opt-in',
 			    'force_mode' => $force,
-		    ] );
+		    ]);
 
-		    $Settings = CF7DoubleOptIn::getInstance()->getSettings();
+		    $settings = CF7DoubleOptIn::getInstance()->getSettings();
+
+		    $deleteAfter = isset($settings['delete_unconfirmed'])
+			    ? (int) $settings['delete_unconfirmed']
+			    : 0;
+		    $period = isset($settings['delete_unconfirmed_period'])
+			    ? (string) $settings['delete_unconfirmed_period']
+			    : '';
+
+		    $logger->debug('Loaded cleanup configuration.', [
+			    'plugin' => 'double-opt-in',
+			    'delete_unconfirmed' => $deleteAfter,
+			    'period'             => $period,
+		    ]);
+
+		    // Guard clause: feature disabled and not forced
+		    if (!$force && $deleteAfter <= 0) {
+			    $logger->notice('Unconfirmed opt-in cleanup is disabled. Aborting.', [
+				    'plugin' => 'double-opt-in',
+			    ]);
+			    return;
+		    }
 
 		    // Log the configuration settings for unconfirmed opt-in removal.
 		    $this->get_logger()->debug( 'Checking plugin settings for unconfirmed opt-in removal.', [
 			    'plugin' => 'double-opt-in',
-			    'delete_unconfirmed' => $Settings['delete_unconfirmed'] ?? 'not set',
+			    'delete_unconfirmed' => $settings['delete_unconfirmed'] ?? 'not set',
 		    ] );
 
-		    if (($Settings['delete_unconfirmed'] == 0 || !is_numeric($Settings['delete_unconfirmed'])) && !$force) {
-			    $this->get_logger()->notice( 'Unconfirmed opt-in removal is disabled based on settings and not in force mode. Aborting.', [
+		    // Validate period
+		    $allowedPeriods = ['days', 'weeks', 'months', 'years'];
+		    if (!in_array($period, $allowedPeriods, true)) {
+			    // When force mode is enabled without valid period, delete ALL entries
+			    if ($force) {
+				    $logger->info('Force mode enabled without valid period - deleting ALL unconfirmed opt-ins.', [
+					    'plugin' => 'double-opt-in',
+				    ]);
+				    // Use current time + 1 day to ensure all entries are deleted
+				    $timestamp = time() + 86400;
+				    $this->removeOlderThan($timestamp, 0);
+				    return;
+			    }
+			    $logger->error('Invalid cleanup period configuration.', [
 				    'plugin' => 'double-opt-in',
-			    ] );
+				    'period' => $period,
+				    'allowed' => $allowedPeriods,
+			    ]);
 			    return;
 		    }
 
-		    $period = $Settings['delete_unconfirmed_period'];
+		    $deleteAfter = max(0, (int)$deleteAfter);
 
-		    $this->get_logger()->info( 'Calculating timestamp for unconfirmed opt-in removal.', [
+		    $timestamp = strtotime(sprintf('-%d %s', $deleteAfter, $period));
+
+		    if ($timestamp === false) {
+			    $logger->error('Failed to calculate cleanup timestamp.', [
+				    'plugin' => 'double-opt-in',
+				    'delete_unconfirmed' => $deleteAfter,
+				    'period' => $period,
+			    ]);
+			    return;
+		    }
+
+		    $logger->info('Removing unconfirmed opt-ins older than threshold.', [
 			    'plugin' => 'double-opt-in',
-			    'age_threshold' => $Settings['delete_unconfirmed'] . ' ' . $period,
-		    ] );
-
-		    $timestamp = strtotime("- " . (int)$Settings['delete_unconfirmed'] . " " . $period, time());
-
-		    // Log the calculated timestamp.
-		    $this->get_logger()->debug( 'Calculated timestamp: ' . date('Y-m-d H:i:s', $timestamp), [
-			    'plugin' => 'double-opt-in',
-			    'timestamp' => $timestamp,
-		    ] );
+			    'threshold_datetime' => date('Y-m-d H:i:s', $timestamp),
+			    'threshold_timestamp' => $timestamp,
+		    ]);
 
 		    $this->removeOlderThan($timestamp, 0);
 
-		    $this->get_logger()->notice( 'Unconfirmed opt-in removal process completed.', [
+		    $logger->notice('Unconfirmed opt-in cleanup completed successfully.', [
 			    'plugin' => 'double-opt-in',
-		    ] );
+		    ]);
 	    }
 
         /**
@@ -253,49 +392,145 @@ namespace forge12\contactform7\CF7DoubleOptIn {
          *
          * Use force to delete confirmed opt-ins in the database settings.
          */
-	    public function removeConfirmedOptins($force = false)
+	    public function removeConfirmedOptins(bool $force = false): void
 	    {
-		    $this->get_logger()->info( 'Starting removal process for confirmed opt-ins.', [
-			    'plugin' => 'double-opt-in',
+		    $this->get_logger()->info('Starting removal process for confirmed opt-ins.', [
+			    'plugin'     => 'double-opt-in',
 			    'force_mode' => $force,
-		    ] );
+		    ]);
+		    $settings = CF7DoubleOptIn::getInstance()->getSettings();
 
-		    $Settings = CF7DoubleOptIn::getInstance()->getSettings();
+		    // Normalize and validate configuration values (settings are returned as strings)
+		    $deleteAmount = isset($settings['delete']) ? (int) $settings['delete'] : 0;
+		    $deletePeriod = isset($settings['delete_period']) ? trim((string) $settings['delete_period']) : '';
 
-		    // Log the configuration for confirmed opt-in removal.
-		    $this->get_logger()->debug( 'Checking plugin settings for confirmed opt-in removal.', [
-			    'plugin' => 'double-opt-in',
-			    'delete_setting' => $Settings['delete'] ?? 'not set',
-		    ] );
+		    $this->get_logger()->debug('Loaded confirmed opt-in cleanup configuration.', [
+			    'plugin'        => 'double-opt-in',
+			    'delete_amount' => $deleteAmount,
+			    'delete_period' => $deletePeriod ?: 'not set',
+		    ]);
 
-		    if (($Settings['delete'] == 0 || !is_numeric($Settings['delete'])) && !$force) {
-			    $this->get_logger()->notice( 'Confirmed opt-in removal is disabled based on settings and not in force mode. Aborting.', [
-				    'plugin' => 'double-opt-in',
-			    ] );
+		    // Guard clause: cleanup disabled and not forced
+		    if ($deleteAmount <= 0 && !$force) {
+			    $this->get_logger()->notice(
+				    'Confirmed opt-in removal is disabled via configuration and not running in force mode. Aborting.',
+				    ['plugin' => 'double-opt-in']
+			    );
 			    return;
 		    }
 
-		    $period = $Settings['delete_period'];
+		    // Validate period to avoid invalid strtotime() behavior
+		    $allowedPeriods = ['days', 'weeks', 'months', 'years'];
+		    if (!in_array($deletePeriod, $allowedPeriods, true)) {
+			    // When force mode is enabled without valid period, delete ALL entries
+			    if ($force) {
+				    $this->get_logger()->info('Force mode enabled without valid period - deleting ALL confirmed opt-ins.', [
+					    'plugin' => 'double-opt-in',
+				    ]);
+				    // Use current time + 1 day to ensure all entries are deleted
+				    $timestamp = time() + 86400;
+				    $this->removeOlderThan($timestamp, 1);
+				    return;
+			    }
+			    $this->get_logger()->error('Invalid delete period configured for confirmed opt-ins.', [
+				    'plugin' => 'double-opt-in',
+				    'period' => $deletePeriod,
+			    ]);
+			    return;
+		    }
 
-		    // Log the parameters being used for the time calculation.
-		    $this->get_logger()->info( 'Calculating timestamp for confirmed opt-in removal.', [
-			    'plugin' => 'double-opt-in',
-			    'age_threshold' => $Settings['delete'] . ' ' . $period,
-		    ] );
+		    $this->get_logger()->info('Calculating cutoff timestamp for confirmed opt-in removal.', [
+			    'plugin'        => 'double-opt-in',
+			    'age_threshold' => sprintf('%d %s', $deleteAmount, $deletePeriod),
+		    ]);
 
-		    $timestamp = strtotime("- " . (int)$Settings['delete'] . " " . $period, time());
+		    $timestamp = strtotime(sprintf('-%d %s', $deleteAmount, $deletePeriod));
 
-		    // Log the resulting timestamp.
-		    $this->get_logger()->debug( 'Calculated timestamp: ' . date('Y-m-d H:i:s', $timestamp), [
-			    'plugin' => 'double-opt-in',
+		    if ($timestamp === false) {
+			    $this->get_logger()->error('Failed to calculate timestamp for confirmed opt-in cleanup.', [
+				    'plugin'        => 'double-opt-in',
+				    'delete_amount' => $deleteAmount,
+				    'delete_period' => $deletePeriod,
+			    ]);
+			    return;
+		    }
+
+		    $this->get_logger()->debug('Calculated cutoff timestamp for confirmed opt-ins.', [
+			    'plugin'    => 'double-opt-in',
 			    'timestamp' => $timestamp,
-		    ] );
+			    'datetime'  => date('Y-m-d H:i:s', $timestamp),
+		    ]);
 
+		    // Status "1" = confirmed opt-ins
 		    $this->removeOlderThan($timestamp, 1);
 
-		    $this->get_logger()->notice( 'Confirmed opt-in removal process completed.', [
+		    $this->get_logger()->notice('Confirmed opt-in removal process completed successfully.', [
 			    'plugin' => 'double-opt-in',
-		    ] );
+		    ]);
+	    }
+
+	    /**
+	     * Dispatch OptInDeletedEvent via the new event system.
+	     *
+	     * @param string   $hash      The hash of the deleted opt-in.
+	     * @param string   $reason    The reason for deletion.
+	     * @param int|null $deletedBy The user ID who deleted (null for system).
+	     *
+	     * @since 4.0.0
+	     */
+	    private function dispatchOptInDeletedEvent( string $hash, string $reason, ?int $deletedBy = null ): void {
+		    try {
+			    $container = Container::getInstance();
+			    if ( $container->has( EventDispatcherInterface::class ) ) {
+				    $dispatcher = $container->get( EventDispatcherInterface::class );
+				    $event = new OptInDeletedEvent( $hash, $reason, $deletedBy );
+				    $dispatcher->dispatch( $event );
+
+				    $this->get_logger()->debug( 'OptInDeletedEvent dispatched', [
+					    'plugin' => 'double-opt-in',
+					    'hash'   => $hash,
+					    'reason' => $reason,
+				    ] );
+			    }
+		    } catch ( \Exception $e ) {
+			    $this->get_logger()->warning( 'Failed to dispatch OptInDeletedEvent', [
+				    'plugin' => 'double-opt-in',
+				    'error'  => $e->getMessage(),
+			    ] );
+		    }
+	    }
+
+	    /**
+	     * Dispatch OptInExpiredEvent via the new event system.
+	     *
+	     * @param string $cleanupType  The type of cleanup (confirmed/unconfirmed).
+	     * @param int    $rowsDeleted  Number of rows deleted.
+	     * @param int    $cutoffTime   The cutoff timestamp.
+	     *
+	     * @since 4.0.0
+	     */
+	    private function dispatchOptInExpiredEvent( string $cleanupType, int $rowsDeleted, int $cutoffTime ): void {
+		    try {
+			    $container = Container::getInstance();
+			    if ( $container->has( EventDispatcherInterface::class ) ) {
+				    $dispatcher = $container->get( EventDispatcherInterface::class );
+				    // Convert timestamp to DateTimeImmutable as expected by OptInExpiredEvent
+				    $threshold = ( new \DateTimeImmutable() )->setTimestamp( $cutoffTime );
+				    $event = new OptInExpiredEvent( $cleanupType, $rowsDeleted, $threshold );
+				    $dispatcher->dispatch( $event );
+
+				    $this->get_logger()->debug( 'OptInExpiredEvent dispatched', [
+					    'plugin'       => 'double-opt-in',
+					    'cleanup_type' => $cleanupType,
+					    'rows_deleted' => $rowsDeleted,
+				    ] );
+			    }
+		    } catch ( \Exception $e ) {
+			    $this->get_logger()->warning( 'Failed to dispatch OptInExpiredEvent', [
+				    'plugin' => 'double-opt-in',
+				    'error'  => $e->getMessage(),
+			    ] );
+		    }
 	    }
 
     }

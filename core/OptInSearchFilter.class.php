@@ -65,7 +65,7 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 
 			?>
             <li>
-				<?php _e( 'Search: ' ); ?>
+				<?php _e( 'Search:', 'double-opt-in' ); ?>
                 <input type="text" name="keyword" value="<?php echo esc_attr( $keyword ); ?>" />
                 <input type="submit" class="button" name="search"
                        value="<?php _e( 'Search', 'double-opt-in' ); ?>" />

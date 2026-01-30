@@ -65,7 +65,7 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 			] );
 
 			if ( empty( $this->messages ) ) {
-				$this->get_logger()->warning( 'No messages found to combine.', [
+				$this->get_logger()->debug( 'No messages found to combine.', [
 					'plugin' => 'double-opt-in',
 				] );
 				return '';
@@ -77,6 +77,9 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 				'plugin'       => 'double-opt-in',
 				'message_count' => count( $this->messages ),
 			] );
+
+			// Clear messages after retrieval to prevent duplicates
+			$this->messages = [];
 
 			return $combined_messages;
 		}

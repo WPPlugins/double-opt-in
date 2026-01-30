@@ -277,6 +277,19 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 				}
 			}
 
+			// Whitelist allowed columns for ORDER BY to prevent SQL injection
+			$allowed_order_by = array( 'ID', 'id', 'name', 'createtime', 'updatetime' );
+
+			// Validate orderBy against whitelist
+			if ( ! in_array( $attr['orderBy'], $allowed_order_by, true ) ) {
+				$attr['orderBy'] = 'ID';
+			}
+
+			// Validate order against whitelist
+			if ( ! in_array( strtoupper( $attr['order'] ), array( 'ASC', 'DESC' ), true ) ) {
+				$attr['order'] = 'DESC';
+			}
+
 			// Log the final attributes used for the query.
 			Logger::getInstance()->debug( 'Using the following attributes for the query.', [
 				'plugin' => 'double-opt-in',

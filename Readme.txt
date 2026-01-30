@@ -3,9 +3,9 @@ Contributors: forge12
 Donate link: https://www.paypal.com/donate?hosted_button_id=MGZTVZH3L5L2G
 Tags: contact form 7, double opt-in, avada, gdpr, email verification
 Requires at least: 5.0
-Tested up to: 6.8
-Requires PHP: 7.4
-Stable tag: 3.1.2
+Tested up to: 6.9
+Requires PHP: 8.0
+Stable tag: 3.2.1
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -13,7 +13,7 @@ License URI: http://www.gnu.org/licenses/gpl-3.0.html
 Ensure valid emails, prevent fake signups, and stay compliant with Contact Form 7 and Avada.
 
 == Description ==
-**Double Opt-In** verifies every submitted email before it’s stored or used.
+**Double Opt-In** verifies every submitted email before it's stored or used.
 This ensures:
 - Only valid email addresses are accepted.
 - GDPR requirements are met with proper tracking.
@@ -22,7 +22,7 @@ This ensures:
 Seamless integration with **Contact Form 7** and **Avada Forms**.
 Enable Double Opt-In per form, customize confirmation emails, and manage data retention with ease.
 
-👉 Did you find this plugin helpful? Please consider [leaving a 5-star review](https://wordpress.org/support/plugin/YOUR-PLUGIN-SLUG/reviews/#new-post).
+👉 Did you find this plugin helpful? Please consider [leaving a 5-star review](https://wordpress.org/support/plugin/double-opt-in/reviews/#new-post).
 
 = Quick Start =
 [Read the Quick Guide](https://www.forge12.com/blog/so-verwendest-du-das-double-opt-in-fuer-contact-form-7/)
@@ -30,22 +30,36 @@ Enable Double Opt-In per form, customize confirmation emails, and manage data re
 ---
 
 ## Free Features
+- Visual drag & drop email template editor with block-based design
 - Double Opt-In for Contact Form 7
 - Double Opt-In for Avada Forms
+- Centralized form settings management for all integrations
 - GDPR-ready data storage (Form ID, Email, Registration/Confirmation Date & IP)
+- GDPR-compliant anonymization of personal data
 - Automatic cleanup of unconfirmed entries
 - Predefined templates or fully custom opt-in mails
 - Custom confirmation page redirects
 - Dynamic conditions (enable opt-in based on user input)
-- Full mail customization
+- Full mail customization with send test & mobile preview
+- Resend confirmation email from admin dashboard
+- Rate limiting for form submissions
+- Configurable token expiry and data retention
+- WordPress Multisite support
 
 ---
 
 ## Pro Features
 - Double Opt-In for Elementor Forms
+- Double Opt-In for WPForms
+- Double Opt-In for Gravity Forms
 - Double Opt-Out System (unique opt-out links per submission)
+- Opt-In Reminder System (automatic reminders for unconfirmed opt-ins)
+- MX Validation (verify email domain has valid mail server)
+- Domain Blocklist (block disposable/temporary email domains)
+- Analytics Dashboard with charts and statistics
 - CSV export of all opt-ins
 - Automatic WordPress user creation after opt-in (with role assignment)
+- Conditional email templates (dynamic content based on form data)
 - Extended cleanup and export options
 - Premium support
 
@@ -81,7 +95,62 @@ Telemetry is used **only for product improvement and maintenance**.
 
 ---
 
+== Upgrade Notice ==
+
+= 3.2.0 =
+**Important: Major Update – Please backup before updating!**
+This version includes significant changes to the form management system, email templates, and database structure.
+We strongly recommend creating a full site backup before updating.
+New features: Visual email editor, centralized form settings, GDPR anonymization, and more.
+
 == Changelog ==
+
+= 3.2.1 =
+* Fix: Fixed a fatal error (TypeError) when opening the Double Opt-In panel on a new, unsaved Contact Form 7 form.
+* Improved: Added a notice in the CF7 Double Opt-In tab prompting users to save the form before configuring Double Opt-In.
+
+= 3.2.0 =
+**Email Template Editor:**
+* New: Visual drag & drop email template editor with block-based design.
+* New: Pre-built email template presets for quick setup.
+* New: Placeholder library with all available form fields.
+* New: Opt-out email template support in the editor.
+* New: Send test email functionality to preview emails before going live.
+* New: Mobile preview mode to check responsive email design.
+* New: Rich text editing with formatting options.
+* New: Block registry for extensible template components.
+
+**Form Management:**
+* New: Centralized form settings management panel for all form integrations (CF7, Avada, Elementor).
+* New: Resend confirmation email directly from the admin dashboard.
+* New: Unified settings interface across all supported form plugins.
+
+**WordPress & Multisite:**
+* New: Full WordPress Multisite support – network-wide activation creates database tables on all existing sites.
+* New: Automatic table creation for new sites added to the network (via `wp_initialize_site` hook).
+
+**GDPR & Security:**
+* New: GDPR-compliant anonymization of personal data instead of deletion.
+* New: Rate limiting for form submissions to prevent abuse.
+* New: Consent export (CSV) for GDPR compliance.
+* New: WordPress Privacy Tools integration (personal data export & erasure requests).
+* New: Configurable token expiry settings.
+* New: Configurable data retention settings.
+* Security: Fixed potential XSS vulnerabilities in admin screens.
+* Security: Improved input sanitization throughout the plugin.
+
+**Architecture & Performance:**
+* New: Event-driven architecture for form submissions and opt-in lifecycle.
+* New: Service container with dependency injection for improved extensibility.
+* Improved: CSS extracted to external files for better caching.
+* Improved: Code refactored for enterprise-level reliability.
+
+**Bug Fixes & Improvements:**
+* Fix: Fixed double mail sending issue on CF7 and Avada forms.
+* Fix: Fixed email button URLs being incorrectly escaped when using placeholders.
+* Improved: Refactored CF7 and Avada form integration architecture.
+* Improved: Redesigned admin dashboard with dedicated opt-in management views.
+* Improved: Updated translations (German).
 
 = 3.1.1 =
 * Improved: Enhanced compatibility with major CAPTCHA plugins to ensure smoother user verification.

@@ -8,6 +8,8 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 	die;
 }
 
+require_once plugin_dir_path( __FILE__ ) . 'logger/logger.php';
+
 function drop_table_optin() {
 	global $wpdb;
 
@@ -23,7 +25,7 @@ function drop_table_optin() {
 		'method'     => __FUNCTION__,
 	] );
 
-	$wpdb->query( "DROP TABLE IF EXISTS " . $wpTableName );
+	$wpdb->query( "DROP TABLE IF EXISTS " . esc_sql( $wpTableName ) );
 
 	$logger->info( 'Table dropped', [
 		'plugin'     => 'double-opt-in',
@@ -46,7 +48,7 @@ function drop_table_categories() {
 		'method'     => __FUNCTION__,
 	] );
 
-	$wpdb->query( "DROP TABLE IF EXISTS " . $wpTableName );
+	$wpdb->query( "DROP TABLE IF EXISTS " . esc_sql( $wpTableName ) );
 
 	$logger->info( 'Table dropped', [
 		'plugin'     => 'double-opt-in',

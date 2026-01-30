@@ -57,17 +57,24 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 			] );
 
 			$content = '';
-			if ( isset( $_POST['template'] ) && wp_verify_nonce( $_POST['nonce'], 'f12_doi_templateloader' ) ) {
-				$template_path = plugin_dir_path( dirname( __FILE__ ) ) . 'mails/' . esc_attr( sanitize_text_field( $_POST['template'] ) ) . '.html';
+			if ( isset( $_POST['template'] ) && wp_verify_nonce( wp_unslash( $_POST['nonce'] ), 'f12_doi_templateloader' ) ) {
+				// Use sanitize_file_name() to prevent path traversal attacks
+				$template_name = sanitize_file_name( wp_unslash( $_POST['template'] ) );
+				$mails_dir = plugin_dir_path( dirname( __FILE__ ) ) . 'mails/';
+				$template_path = $mails_dir . $template_name . '.html';
 
-				if ( file_exists( $template_path ) ) {
+				// Verify the resolved path is within the allowed directory (prevent path traversal)
+				$real_template_path = realpath( $template_path );
+				$real_mails_dir = realpath( $mails_dir );
+
+				if ( $real_template_path && $real_mails_dir && strpos( $real_template_path, $real_mails_dir ) === 0 && file_exists( $real_template_path ) ) {
 					$this->get_logger()->debug( 'Template file found, loading content', [
 						'plugin'        => 'double-opt-in',
 						'class'         => __CLASS__,
 						'method'        => __METHOD__,
 						'template_path' => $template_path,
 					] );
-					$content = file_get_contents( $template_path );
+					$content = file_get_contents( $real_template_path );
 				} else {
 					$this->get_logger()->warning( 'Template file not found', [
 						'plugin'        => 'double-opt-in',
@@ -101,7 +108,7 @@ namespace forge12\contactform7\CF7DoubleOptIn {
 				'post'   => $_POST,
 			] );
 
-			if ( isset( $_POST['hash'] ) && wp_verify_nonce( $_POST['nonce'], 'f12_doi_details' ) ) {
+			if ( isset( $_POST['hash'] ) && wp_verify_nonce( wp_unslash( $_POST['nonce'] ), 'f12_doi_details' ) ) {
 				global $wpdb;
 				$tableName = $wpdb->prefix . 'f12_cf7_doubleoptin';
 				$hash      = sanitize_text_field( $_POST['hash'] );
@@ -168,7 +175,7 @@ namespace forge12\contactform7\CF7DoubleOptIn {
                         <td><?php _e( 'Value', 'double-opt-in' ); ?></td>
                     </tr>
                     <tr>
-                        <td><?php _e( 'ID', 'f12-cf7-doupleoptin' ); ?></td>
+                        <td><?php _e( 'ID', 'double-opt-in' ); ?></td>
                         <td><?php echo esc_html( $OptIn->get_id() ); ?></td>
                     </tr>
                     <tr>

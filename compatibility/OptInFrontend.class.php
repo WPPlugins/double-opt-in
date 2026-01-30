@@ -3,6 +3,12 @@
 namespace forge12\contactform7\CF7DoubleOptIn;
 
 
+use Forge12\DoubleOptIn\Container\Container;
+use Forge12\DoubleOptIn\EmailTemplates\PlaceholderMapper;
+use Forge12\DoubleOptIn\EventSystem\EventDispatcherInterface;
+use Forge12\DoubleOptIn\Events\Lifecycle\OptInConfirmedEvent;
+use Forge12\DoubleOptIn\Events\Lifecycle\OptInCreatedEvent;
+use Forge12\DoubleOptIn\Service\RateLimiter;
 use Forge12\Shared\Logger;
 use Forge12\Shared\LoggerInterface;
 
@@ -10,6 +16,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * @deprecated 4.0.0 Use \Forge12\DoubleOptIn\Integration\AbstractFormIntegration instead.
+ *
+ * This class is maintained for backward compatibility only.
+ * New integrations should extend AbstractFormIntegration and implement FormIntegrationInterface.
+ *
+ * @see \Forge12\DoubleOptIn\Integration\AbstractFormIntegration
+ * @see \Forge12\DoubleOptIn\Integration\FormIntegrationInterface
+ */
 abstract class OptInFrontend {
 	/**
 	 * The Type of the OptIn Form System
@@ -19,6 +34,31 @@ abstract class OptInFrontend {
 	protected string $type = '';
 
 	private LoggerInterface $logger;
+
+	/**
+	 * Validation status from the last validateOptIn() call.
+	 *
+	 * @var string
+	 */
+	private static string $validationStatus = '';
+
+	/**
+	 * Get the validation status from the last validateOptIn() call.
+	 *
+	 * @return string One of: '', 'confirmed', 'already_confirmed', 'expired', 'not_found'.
+	 */
+	public static function getValidationStatus(): string {
+		return self::$validationStatus;
+	}
+
+	/**
+	 * Set the validation status.
+	 *
+	 * @param string $status The validation status.
+	 */
+	private function setValidationStatus( string $status ): void {
+		self::$validationStatus = $status;
+	}
 
 	/**
 	 * Constructor for the class.
@@ -67,6 +107,28 @@ abstract class OptInFrontend {
 		$this->get_logger()->debug( 'Hook init registered for validateOptIn', [
 			'plugin' => 'double-opt-in',
 		] );
+
+		add_action( 'wp_footer', [ $this, 'renderValidationFeedback' ] );
+
+		// Default feedback handler for validation statuses
+		add_action( 'f12_cf7_doubleoptin_validation_feedback', function ( $status ) {
+			if ( $status === 'confirmed' ) {
+				return;
+			}
+
+			$messages = [
+				'already_confirmed' => __( 'Your opt-in has already been confirmed.', 'double-opt-in' ),
+				'expired'           => __( 'This confirmation link has expired. Please submit the form again.', 'double-opt-in' ),
+				'not_found'         => __( 'This confirmation link is invalid.', 'double-opt-in' ),
+			];
+
+			$message = $messages[ $status ] ?? '';
+			if ( ! empty( $message ) ) {
+				echo '<div class="doi-validation-notice doi-notice-' . esc_attr( $status ) . '">';
+				echo '<p>' . esc_html( $message ) . '</p>';
+				echo '</div>';
+			}
+		}, 10, 1 );
 
 		add_filter( 'f12_cf7_doubleoptin_get_recipient_' . $this->type, [ $this, 'getRecipient' ], 10, 3 );
 		$this->get_logger()->debug( 'Filter f12_cf7_doubleoptin_get_recipient_' . $this->type . ' registered', [
@@ -265,6 +327,9 @@ abstract class OptInFrontend {
 		if ( $result ) {
 			if ( (int)$value === 1 ) {
 				$telemetry->increment( 'confirmed_optins' );
+
+				// Dispatch typed event for new event-driven architecture
+				$this->dispatchOptInConfirmedEvent( $OptIn, $hash );
 			}
 
 			$this->get_logger()->info( 'OptIn updated successfully', [
@@ -330,6 +395,7 @@ abstract class OptInFrontend {
 			'doubleoptin_form_email'   => get_option( 'admin_email' ),
 			'doubleoptinlink'          => $OptIn->get_link_optin( $parameter ),
 			'doubleoptoutlink'         => $OptIn->get_link_optout(),
+			'doubleoptin_privacy_url'  => $this->getPrivacyPolicyUrl(),
 		];
 
 
@@ -352,11 +418,28 @@ abstract class OptInFrontend {
 		}
 
 		// Logging nach allen Ersetzungen
-		$this->get_logger()->debug( 'Placeholders replaced in body', [
+		$this->get_logger()->debug( 'System placeholders replaced in body', [
 			'plugin'      => 'double-opt-in',
 			'placeholders' => array_keys( $placeholder ),
-			'body_length' => strlen( $body ), // nur Info, wie groß der Text ist
+			'body_length' => strlen( $body ),
 		] );
+
+		// Replace standard placeholders (doi_email, doi_name, etc.)
+		$formData = maybe_unserialize( $OptIn->get_content() );
+		if ( is_array( $formData ) ) {
+			$body = PlaceholderMapper::replacePlaceholders(
+				$body,
+				$formData,
+				$OptIn->get_cf_form_id(),
+				[],
+				$this->type
+			);
+
+			$this->get_logger()->debug( 'Standard placeholders replaced', [
+				'plugin'  => 'double-opt-in',
+				'form_id' => $OptIn->get_cf_form_id(),
+			] );
+		}
 
 		return $body;
 	}
@@ -366,9 +449,10 @@ abstract class OptInFrontend {
 	 * Add Stylesheets
 	 */
 	public function validateOptIn(): bool {
-        $this->get_logger()->debug( 'validateOptIn started', [
-            'plugin' => 'double-opt-in',
-        ] );
+		$this->get_logger()->debug( 'validateOptIn started', [
+			'plugin' => 'double-opt-in',
+		] );
+
 		/**
 		 * Skip if the hash has not been submitted.
 		 */
@@ -397,6 +481,7 @@ abstract class OptInFrontend {
 				'plugin' => 'double-opt-in',
 				'hash'   => $hash,
 			] );
+			$this->setValidationStatus( 'not_found' );
 			return false;
 		}
 
@@ -413,18 +498,49 @@ abstract class OptInFrontend {
 			return false;
 		}
 
-        $this->get_logger()->warning( 'OptIn type found', [
-            'plugin'   => 'double-opt-in',
-            'hash'     => $hash,
-            'type'     => $this->type,
-            'optin_id' => $OptIn->get_id(),
-        ] );
+		$this->get_logger()->debug( 'OptIn type found', [
+			'plugin'   => 'double-opt-in',
+			'hash'     => $hash,
+			'type'     => $this->type,
+			'optin_id' => $OptIn->get_id(),
+		] );
 
 		/**
-		 * Skip if the OptIn has been confirmed already or could not be updated.
+		 * Check if the token has expired.
 		 */
-		if ( $this->updateOptInByHash( $hash, 1 ) <= 0 ) {
-			$this->get_logger()->info( 'OptIn already confirmed or update failed', [
+		$settings    = CF7DoubleOptIn::getInstance()->getSettings();
+		$expiryHours = (int) ( $settings['token_expiry_hours'] ?? 48 );
+		if ( $expiryHours > 0 && ( time() - (int) $OptIn->get_createtime() ) > ( $expiryHours * 3600 ) ) {
+			$this->get_logger()->info( 'OptIn token expired', [
+				'plugin'       => 'double-opt-in',
+				'hash'         => $hash,
+				'optin_id'     => $OptIn->get_id(),
+				'expiry_hours' => $expiryHours,
+			] );
+			do_action( 'f12_cf7_doubleoptin_token_expired', $hash, $OptIn );
+			$this->setValidationStatus( 'expired' );
+			return false;
+		}
+
+		/**
+		 * Check if already confirmed (before calling updateOptInByHash).
+		 */
+		if ( $OptIn->is_confirmed() ) {
+			$this->get_logger()->info( 'OptIn already confirmed', [
+				'plugin'   => 'double-opt-in',
+				'hash'     => $hash,
+				'optin_id' => $OptIn->get_id(),
+			] );
+			do_action( 'f12_cf7_doubleoptin_already_confirmed', $hash, $OptIn );
+			$this->setValidationStatus( 'already_confirmed' );
+			return false;
+		}
+
+		/**
+		 * Confirm the OptIn.
+		 */
+		if ( $this->updateOptInByHash( $hash, 1, $OptIn ) <= 0 ) {
+			$this->get_logger()->info( 'OptIn update failed', [
 				'plugin'   => 'double-opt-in',
 				'hash'     => $hash,
 				'optin_id' => $OptIn->get_id(),
@@ -432,10 +548,10 @@ abstract class OptInFrontend {
 			return false;
 		}
 
+		$this->setValidationStatus( 'confirmed' );
+
 		/**
 		 * Enable / Disable default mail.
-		 *
-		 * Filter to allow developer to enable / disable the default mail.
 		 *
 		 * @param bool $status Enable (true) or disable (false) the default mail.
 		 * @param int  $postId The ID of the Post / Form.
@@ -451,45 +567,18 @@ abstract class OptInFrontend {
 			return false;
 		}
 
-		/**
-		 * Hook triggers before the default mail will be send.
-		 *
-		 * Action to allow developers to do custom actions before the default mail will be triggered.
-		 *
-		 * @param OptIn $OptIn
-		 *
-		 * @since 2.3.3
-		 */
 		$this->get_logger()->debug( 'Triggering before_send_default_mail hook', [
 			'plugin'   => 'double-opt-in',
 			'optin_id' => $OptIn->get_id(),
 		] );
 		do_action( 'f12_cf7_doubleoptin_before_send_default_mail', $OptIn );
 
-		/**
-		 * Hook triggers the default mail
-		 *
-		 * Action to allow developers to do custom actions before the default mail will be triggered.
-		 *
-		 * @param OptIn $OptIn
-		 *
-		 * @since 2.3.3
-		 */
 		$this->get_logger()->info( 'Triggering send_default_mail hook', [
 			'plugin'   => 'double-opt-in',
 			'optin_id' => $OptIn->get_id(),
 		] );
 		do_action( 'f12_cf7_doubleoptin_trigger_default_mail', $OptIn );
 
-		/**
-		 * Hook triggers after the default mail has been sent
-		 *
-		 * Action to allow developers to do custom actions after the default mail has been triggered.
-		 *
-		 * @param OptIn $OptIn
-		 *
-		 * @since 2.3.3
-		 */
 		$this->get_logger()->debug( 'Triggering after_send_default_mail hook', [
 			'plugin'   => 'double-opt-in',
 			'optin_id' => $OptIn->get_id(),
@@ -652,6 +741,52 @@ abstract class OptInFrontend {
 		}
 
 		/**
+		 * Rate-Limiting: Check IP and email limits before creating OptIn.
+		 */
+		$rateLimiter  = new RateLimiter();
+		$ratSettings  = CF7DoubleOptIn::getInstance()->getSettings();
+		$rateLimitIp  = (int) ( $ratSettings['rate_limit_ip'] ?? 5 );
+		$rateLimitEmail = (int) ( $ratSettings['rate_limit_email'] ?? 3 );
+		$rateLimitWindow = (int) ( $ratSettings['rate_limit_window'] ?? 60 );
+
+		$ip = IPHelper::getIPAdress();
+		if ( ! $rateLimiter->isAllowed( 'ip', $ip, $rateLimitIp, $rateLimitWindow ) ) {
+			$this->get_logger()->warning( 'Rate limit exceeded for IP', [
+				'plugin' => 'double-opt-in',
+				'ip'     => $ip,
+				'formId' => $formId,
+			] );
+			do_action( 'f12_cf7_doubleoptin_rate_limited', 'ip', $ip, $formId );
+			return null;
+		}
+
+		if ( ! $rateLimiter->isAllowed( 'email', $recipient, $rateLimitEmail, $rateLimitWindow ) ) {
+			$this->get_logger()->warning( 'Rate limit exceeded for email', [
+				'plugin' => 'double-opt-in',
+				'email'  => $recipient,
+				'formId' => $formId,
+			] );
+			do_action( 'f12_cf7_doubleoptin_rate_limited', 'email', $recipient, $formId );
+			return null;
+		}
+
+		/**
+		 * Consent-Text aus den Form-Settings als Snapshot laden
+		 */
+		$consentText = '';
+		try {
+			$container      = \Forge12\DoubleOptIn\Container\Container::getInstance();
+			$settingsService = $container->get( \Forge12\DoubleOptIn\FormSettings\FormSettingsService::class );
+			$formSettings   = $settingsService->getSettings( $formId );
+			$consentText    = $formSettings->consentText ?? '';
+		} catch ( \Exception $e ) {
+			$this->get_logger()->debug( 'Could not load consent text from FormSettings', [
+				'plugin' => 'double-opt-in',
+				'error'  => $e->getMessage(),
+			] );
+		}
+
+		/**
 		 * Eigenschaften des OptIn-Objekts festlegen
 		 */
 		$properties = [
@@ -664,6 +799,7 @@ abstract class OptInFrontend {
 			'category'        => (int) $formParameter['category'],
 			'form'            => $formHtml,
 			'email'           => $recipient,
+			'consent_text'    => $consentText,
 		];
 
 		$this->get_logger()->debug( 'OptIn properties created', [
@@ -688,12 +824,18 @@ abstract class OptInFrontend {
 				'plugin' => 'double-opt-in',
 				'OptIn'  => $OptIn,
 			] );
+
+			// Dispatch typed event for new event-driven architecture
+			$this->dispatchOptInCreatedEvent( $OptIn, $formId );
+
 			return $OptIn;
 		}
 
 		$this->get_logger()->error( 'Failed to save OptIn object', [
 			'plugin' => 'double-opt-in',
 		] );
+
+		do_action( 'f12_cf7_doubleoptin_creation_failed', $formId, $recipient );
 
 		return null;
 	}
@@ -735,7 +877,7 @@ abstract class OptInFrontend {
 					'class'     => __CLASS__,
 					'method'    => __METHOD__,
 					'condition' => $condition,
-					'post'      => $_POST,
+					'post_keys' => array_keys( $_POST ),
 				] );
 				return false;
 			}
@@ -750,6 +892,30 @@ abstract class OptInFrontend {
 		return true;
 	}
 
+
+	/**
+	 * Render validation feedback in the frontend via wp_footer.
+	 *
+	 * Fires the 'f12_cf7_doubleoptin_validation_feedback' action for customization,
+	 * and provides a default inline notice for non-confirmed statuses.
+	 *
+	 * @return void
+	 */
+	public function renderValidationFeedback(): void {
+		$status = self::getValidationStatus();
+		if ( empty( $status ) ) {
+			return;
+		}
+
+		/**
+		 * Allow themes/plugins to handle the validation feedback display.
+		 *
+		 * @param string $status The validation status.
+		 *
+		 * @since 3.3.0
+		 */
+		do_action( 'f12_cf7_doubleoptin_validation_feedback', $status );
+	}
 
 	/**
 	 * Removes files associated with the optin parameter.
@@ -775,7 +941,7 @@ abstract class OptInFrontend {
 			return;
 		}
 
-		$hash = esc_sql( $_GET['optin'] );
+		$hash = sanitize_text_field( wp_unslash( $_GET['optin'] ) );
 
 		/**
 		 * Load the OptIn
@@ -855,5 +1021,105 @@ abstract class OptInFrontend {
 		}
 	}
 
+	/**
+	 * Get the privacy policy URL.
+	 *
+	 * Fallback chain: Plugin setting → WordPress Privacy Policy page → empty string.
+	 *
+	 * @return string
+	 */
+	private function getPrivacyPolicyUrl(): string {
+		$settings = CF7DoubleOptIn::getInstance()->getSettings();
+		$pageId   = (int) ( $settings['privacy_policy_page'] ?? 0 );
 
+		if ( $pageId > 0 ) {
+			$url = get_permalink( $pageId );
+			if ( $url ) {
+				return $url;
+			}
+		}
+
+		// Fallback to WordPress privacy policy page
+		$wpPrivacyPageId = (int) get_option( 'wp_page_for_privacy_policy', 0 );
+		if ( $wpPrivacyPageId > 0 ) {
+			$url = get_permalink( $wpPrivacyPageId );
+			if ( $url ) {
+				return $url;
+			}
+		}
+
+		return '';
+	}
+
+	/**
+	 * Dispatch OptInCreatedEvent via the new event system.
+	 *
+	 * @param OptIn $optIn  The created OptIn object.
+	 * @param int   $formId The form ID.
+	 *
+	 * @since 4.0.0
+	 */
+	protected function dispatchOptInCreatedEvent( OptIn $optIn, int $formId ): void {
+		try {
+			$container = Container::getInstance();
+			if ( $container->has( EventDispatcherInterface::class ) ) {
+				$dispatcher = $container->get( EventDispatcherInterface::class );
+				$event = new OptInCreatedEvent(
+					$optIn->get_id(),
+					$formId,
+					$this->type,
+					$optIn->get_email(),
+					$optIn->get_hash()
+				);
+				$dispatcher->dispatch( $event );
+
+				$this->get_logger()->debug( 'OptInCreatedEvent dispatched', [
+					'plugin'   => 'double-opt-in',
+					'optin_id' => $optIn->get_id(),
+					'form_id'  => $formId,
+				] );
+			}
+		} catch ( \Exception $e ) {
+			$this->get_logger()->warning( 'Failed to dispatch OptInCreatedEvent', [
+				'plugin' => 'double-opt-in',
+				'error'  => $e->getMessage(),
+			] );
+		}
+	}
+
+	/**
+	 * Dispatch OptInConfirmedEvent via the new event system.
+	 *
+	 * @param OptIn  $optIn The confirmed OptIn object.
+	 * @param string $hash  The opt-in hash.
+	 *
+	 * @since 4.0.0
+	 */
+	protected function dispatchOptInConfirmedEvent( OptIn $optIn, string $hash ): void {
+		try {
+			$container = Container::getInstance();
+			if ( $container->has( EventDispatcherInterface::class ) ) {
+				$dispatcher = $container->get( EventDispatcherInterface::class );
+				$event = new OptInConfirmedEvent(
+					$optIn->get_id(),
+					$hash,
+					$optIn->get_email(),
+					$optIn->get_ipaddr_confirmation(),
+					(int) $optIn->get_cf_form_id()
+				);
+				$dispatcher->dispatch( $event );
+
+				$this->get_logger()->debug( 'OptInConfirmedEvent dispatched', [
+					'plugin'   => 'double-opt-in',
+					'optin_id' => $optIn->get_id(),
+					'hash'     => $hash,
+				] );
+			}
+		} catch ( \Exception $e ) {
+			$this->get_logger()->warning( 'Failed to dispatch OptInConfirmedEvent', [
+				'plugin' => 'double-opt-in',
+				'error'  => $e->getMessage(),
+			] );
+		}
+	}
 }

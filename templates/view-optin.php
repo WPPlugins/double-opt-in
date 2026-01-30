@@ -31,7 +31,7 @@ function flatten_array( $array, $prefix = '' ) {
     : <?php echo wp_kses( $category_html, array( 'a' => array( 'href' => array() ) ) ); ?>
 </p>
 <?php if ( current_user_can( 'manage_options' ) ): ?>
-    <div class="options">
+    <div class="options" style="display:flex;align-items:center;gap:8px;float:right;margin-top:-40px;">
 		<?php
 		/**
 		 * Opt-in View Options
@@ -44,7 +44,7 @@ function flatten_array( $array, $prefix = '' ) {
 		 */
 		do_action( 'f12_cf7_doubleoptin_ui_view_optin_options', $optin );
 		?>
-        <a href="<?php echo esc_url( admin_url( 'admin.php?page=f12-cf7-doubleoptin&option=delete&hash=' . $optin->get_hash() ) ); ?>"
+        <a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin.php?page=f12-cf7-doubleoptin_optins&option=delete&hash=' . $optin->get_hash() ), 'doi-delete-optin-' . $optin->get_hash( ) )); ?>"
            class="button"
         ><?php _e( 'Delete DOI', 'double-opt-in' ); ?></a>
     </div>
@@ -130,7 +130,34 @@ function flatten_array( $array, $prefix = '' ) {
 	 */
 	do_action( 'f12_cf7_doubleoptin_ui_view_optin_table', $optin );
 	?>
+    <tr>
+        <td><?php _e( 'Consent Text', 'double-opt-in' ); ?></td>
+        <td>
+			<?php
+			$consent_text = $optin->get_consent_text();
+			if ( ! empty( $consent_text ) ) {
+				echo esc_html( $consent_text );
+			} else {
+				echo '<em>' . esc_html__( 'Not recorded (record created before consent text tracking)', 'double-opt-in' ) . '</em>';
+			}
+			?>
+        </td>
+    </tr>
 </table>
+
+<h3><?php _e( 'Export Consent Record (GDPR)', 'double-opt-in' ); ?></h3>
+<p>
+	<?php
+	$export_nonce = wp_create_nonce( 'doi_consent_export' );
+	$export_base  = admin_url( 'admin-ajax.php?action=doi_export_consent&scope=single&id=' . $optin->get_id() . '&_wpnonce=' . $export_nonce );
+	?>
+    <a href="<?php echo esc_url( $export_base . '&format=json' ); ?>" class="button" target="_blank">
+		<?php _e( 'Export JSON', 'double-opt-in' ); ?>
+    </a>
+    <a href="<?php echo esc_url( $export_base . '&format=csv' ); ?>" class="button" target="_blank">
+		<?php _e( 'Export CSV', 'double-opt-in' ); ?>
+    </a>
+</p>
 
 <h3><?php _e( 'Form Fields', 'double-opt-in' ); ?></h3>
 <table class="view-optin">
@@ -158,7 +185,7 @@ function flatten_array( $array, $prefix = '' ) {
 		<?php foreach ( $formfields as $key => $value ): ?>
             <tr>
                 <td>
-					<?php echo $key; ?>
+					<?php echo esc_html( $key ); ?>
                 </td>
                 <td>
 					<?php if ( is_array( $value ) ):
@@ -178,7 +205,7 @@ function flatten_array( $array, $prefix = '' ) {
 								<?php foreach ( $flattened_array as $k => $v ): ?>
                                     <tr>
                                         <td><?php esc_html_e( $k ); ?></td>
-                                        <td><?php esc_html_e( $v ); ?>'</td>
+                                        <td><?php esc_html_e( $v ); ?></td>
                                     </tr>
 								<?php endforeach; ?>
 							<?php endif; ?>
