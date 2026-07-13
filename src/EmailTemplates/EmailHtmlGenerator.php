@@ -432,7 +432,7 @@ HTML;
 		return <<<HTML
 <tr>
     <td style="padding: {$padding};">
-        <p style="margin: 0; color: {$color}; font-size: {$fontSize}; line-height: {$lineHeight}; text-align: {$align}; font-family: {$fontFamily};">{$content}</p>
+        <div style="margin: 0; color: {$color}; font-size: {$fontSize}; line-height: {$lineHeight}; text-align: {$align}; font-family: {$fontFamily};">{$content}</div>
     </td>
 </tr>
 HTML;
@@ -633,7 +633,7 @@ HTML;
 		return <<<HTML
 <tr>
     <td style="background-color: {$bgColor}; padding: {$padding};">
-        <p style="margin: 0; color: {$textColor}; font-size: {$fontSize}; text-align: {$align}; line-height: 1.5;">{$content}</p>
+        <div style="margin: 0; color: {$textColor}; font-size: {$fontSize}; text-align: {$align}; line-height: 1.5;">{$content}</div>
     </td>
 </tr>
 HTML;

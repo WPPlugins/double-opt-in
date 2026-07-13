@@ -103,59 +103,12 @@ class AdminPageController {
 			$this->injectSpaTranslations( 'doi-admin-ui' );
 		}
 
-		// ────────────────────────────────────────────────────────────
-		// DEPRECATED legacy email-editor enqueue (pre-Phase-2 layout)
-		//
-		// In Phase 2 (2026-04) the editor source moved out of Core into
-		// the addon-email-editor package. Modern production sites
-		// install that addon as a standalone WP plugin and let
-		// EmailEditorAddon::enqueueEditorOnSpa() do the enqueue at
-		// admin_enqueue_scripts. The branch below is for OLD deploys
-		// that still have the flat email-editor/build/ layout next to
-		// Core (pre-cutover sites that never migrated). Once we are
-		// confident those are all gone, this whole block goes —
-		// tracked in plan/feature-ideas.md as "Remove legacy
-		// email-editor build path".
-		//
-		// If you are debugging "email editor renders but unstyled" and
-		// land here: the legacy bundle is being served. Migrate the
-		// site to the separate addon plugin (Option A in the
-		// completeness-gate UI-issue post-mortem) instead of trying to
-		// keep the legacy path alive.
-		// ────────────────────────────────────────────────────────────
-		$legacyEditorAssetFile = $pluginDir . 'email-editor/build/index.asset.php';
-		$legacyEditorJsFile    = $pluginDir . 'email-editor/build/index.js';
-		if ( file_exists( $legacyEditorAssetFile ) && file_exists( $legacyEditorJsFile ) ) {
-			$legacyEditorAsset = include $legacyEditorAssetFile;
-			if ( is_array( $legacyEditorAsset ) ) {
-				wp_enqueue_script(
-					'doi-email-editor-spa',
-					$pluginUrl . 'email-editor/build/index.js',
-					$legacyEditorAsset['dependencies'] ?? array(),
-					$legacyEditorAsset['version'] ?? filemtime( $legacyEditorJsFile ),
-					true
-				);
-				$legacyEditorCssFile = $pluginDir . 'email-editor/build/index.css';
-				if ( file_exists( $legacyEditorCssFile ) ) {
-					wp_enqueue_style(
-						'doi-email-editor-spa',
-						$pluginUrl . 'email-editor/build/index.css',
-						array(),
-						$legacyEditorAsset['version'] ?? filemtime( $legacyEditorCssFile )
-					);
-				}
-
-				// Loud breadcrumb when the legacy path actually serves
-				// content — kept behind WP_DEBUG so production sites
-				// without debug-mode don't spam their error log.
-				if ( ( defined( 'WP_DEBUG' ) && WP_DEBUG ) || ( defined( 'WP_DEBUG_LOG' ) && WP_DEBUG_LOG ) ) {
-					error_log(
-						'[double-opt-in] DEPRECATED email-editor build path in use (AdminPageController): '
-						. $pluginDir . 'email-editor/build/ — migrate to the separate double-opt-in-email-editor addon plugin.'
-					);
-				}
-			}
-		}
+		// NOTE: the legacy flat `email-editor/build/` enqueue was removed
+		// (2026-07). The editor bundle is enqueued solely by
+		// EmailEditorAddon::enqueueEditorOnSpa() now. Enqueuing it here as
+		// well caused the bundle to load twice on sites that still had the
+		// pre-Phase-2 flat build, which double-mounted the editor App and
+		// produced two "Save" buttons in the toolbar.
 
 		// Enqueue CSS if it exists as a separate file (fallback for alternate builds)
 		$assetsDir = $buildDir . 'assets/';
