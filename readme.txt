@@ -5,7 +5,7 @@ Tags: contact form 7, double opt-in, gdpr, email verification
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 5.6.2
+Stable tag: 5.6.3
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -240,6 +240,9 @@ licensed under the SIL Open Font License 1.1 (see licenses/inter-OFL-1.1.txt).
 
 == Upgrade Notice ==
 
+= 5.6.3 =
+Ships the hook and Addon API reference the readme refers to. No functional changes.
+
 = 5.6.2 =
 Visitors who forget the consent checkbox now see why their sign-up was not accepted, instead of a success message. No settings or data change.
 
@@ -333,6 +336,11 @@ New features: Visual email editor, centralized form settings, GDPR anonymization
 Adds optional anonymous telemetry (opt-out). No breaking changes.
 
 == Changelog ==
+
+= 5.6.3 =
+
+* Fix: the developer reference this readme points to — `docs/hooks-and-events.md` and `docs/addon-api.md` — was never actually included in the plugin. Both files now ship.
+* Improved: the notice for major updates on the Plugins screen no longer starts with an emoji; it already sits in a warning box.
 
 = 5.6.2 =
 
