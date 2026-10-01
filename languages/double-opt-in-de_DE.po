@@ -3636,7 +3636,7 @@ msgstr "Füge unten ein Formular hinzu, um feldbezogene Vorlagenregeln dafür zu
 
 #: packages/core/admin-ui/src/components/addon-settings/UniqueEmailSettingsPanel.tsx:158
 msgid "Add at least one form to the list. Until you do, Unique Email is effectively off because mode=selected with no entries excludes every form."
-msgstr "Füge mindestens ein Formular zur Liste hinzu. Bis dahin ist Unique Email faktisch aus, weil mode=selected ohne Einträge jedes Formular ausschließt."
+msgstr "Füge mindestens ein Formular zur Liste hinzu. Bis dahin ist die eindeutige E-Mail-Validierung faktisch aus, weil mode=selected ohne Einträge jedes Formular ausschließt."
 
 #: packages/core/admin-ui/src/components/addon-settings/ConditionalSettingsPanel.tsx:406
 #: packages/core/admin-ui/src/pages/OptOutPage.tsx:1264
@@ -4533,11 +4533,11 @@ msgstr "Jedes Formular führt eine formularspezifische Duplikatprüfung an sich 
 
 #: packages/core/admin-ui/src/components/addon-settings/UniqueEmailSettingsPanel.tsx:97
 msgid "Every form runs Unique Email EXCEPT those in the conditions list."
-msgstr "Jedes Formular führt Unique Email aus, AUSSER denen in der Bedingungsliste."
+msgstr "Jedes Formular nutzt die eindeutige E-Mail-Validierung, AUSSER denen in der Bedingungsliste."
 
 #: packages/core/admin-ui/src/components/addon-settings/UniqueEmailSettingsPanel.tsx:89
 msgid "Every form runs Unique Email with the default settings below. Use the conditions list to override single forms only."
-msgstr "Jedes Formular führt Unique Email mit den untenstehenden Standardeinstellungen aus. Nutze die Bedingungsliste, um nur einzelne Formulare zu überschreiben."
+msgstr "Jedes Formular nutzt die eindeutige E-Mail-Validierung mit den untenstehenden Standardeinstellungen. Nutze die Bedingungsliste, um nur einzelne Formulare zu überschreiben."
 
 #: packages/core/admin-ui/src/components/addon-settings/ConsentExportSettingsPanel.tsx:63
 msgid "Every record — confirmed, unconfirmed, and opted-out."
@@ -4642,7 +4642,7 @@ msgstr "Zurücksetzen fehlgeschlagen"
 
 #: packages/core/admin-ui/src/components/addon-settings/ConditionalSettingsPanel.tsx:266
 msgid "Failed to save Conditional Templates settings."
-msgstr "Einstellungen für Conditional Templates konnten nicht gespeichert werden."
+msgstr "Einstellungen für bedingte Templates konnten nicht gespeichert werden."
 
 #: packages/core/admin-ui/src/components/addon-settings/DomainBlocklistSettingsPanel.tsx:94
 msgid "Failed to save domain blocklist settings."
@@ -4662,11 +4662,11 @@ msgstr "Einstellungen konnten nicht gespeichert werden"
 
 #: packages/core/admin-ui/src/components/addon-settings/UniqueEmailSettingsPanel.tsx:300
 msgid "Failed to save Unique Email settings."
-msgstr "Einstellungen für Unique Email konnten nicht gespeichert werden."
+msgstr "Einstellungen für die eindeutige E-Mail-Validierung konnten nicht gespeichert werden."
 
 #: packages/core/admin-ui/src/pages/UserCreationPage.tsx:260
 msgid "Failed to save User Creation settings."
-msgstr "Einstellungen für User Creation konnten nicht gespeichert werden."
+msgstr "Einstellungen für die automatische Benutzeranlage konnten nicht gespeichert werden."
 
 #: packages/core/admin-ui/src/pages/CategoriesPage.tsx:100
 msgid "Failed to update category"
@@ -4780,7 +4780,7 @@ msgstr "Formulare, auf die die automatische Erstellung angewendet wird"
 
 #: packages/core/admin-ui/src/components/addon-settings/UniqueEmailSettingsPanel.tsx:544
 msgid "Forms to apply Unique Email to"
-msgstr "Formulare, auf die Unique Email angewendet wird"
+msgstr "Formulare mit eindeutiger E-Mail-Validierung"
 
 #: packages/core/admin-ui/src/pages/UserCreationPage.tsx:532
 msgid "Forms to exclude from auto-creation"
@@ -4788,7 +4788,7 @@ msgstr "Formulare, die von der automatischen Erstellung ausgeschlossen werden"
 
 #: packages/core/admin-ui/src/components/addon-settings/UniqueEmailSettingsPanel.tsx:546
 msgid "Forms to exclude from Unique Email"
-msgstr "Formulare, die von Unique Email ausgeschlossen werden"
+msgstr "Formulare ohne eindeutige E-Mail-Validierung"
 
 #: packages/core/admin-ui/src/components/addon-settings/ConditionalSettingsPanel.tsx:377
 msgid "Forms with conditional templates"
@@ -4854,15 +4854,15 @@ msgstr "Hooks-Referenz"
 
 #: packages/core/admin-ui/src/components/addon-settings/ConditionalSettingsPanel.tsx:366
 msgid "How Conditional Templates work"
-msgstr "So funktionieren Conditional Templates"
+msgstr "So funktionieren bedingte Templates"
 
 #: packages/core/admin-ui/src/components/addon-settings/UniqueEmailSettingsPanel.tsx:379
 msgid "How Unique Email applies"
-msgstr "So wird Unique Email angewendet"
+msgstr "So wird die eindeutige E-Mail-Validierung angewendet"
 
 #: packages/core/admin-ui/src/pages/UserCreationPage.tsx:376
 msgid "How User Creation applies"
-msgstr "So wird User Creation angewendet"
+msgstr "So wird die automatische Benutzeranlage angewendet"
 
 #: packages/core/admin-ui/src/pages/OptOutPage.tsx:1012
 msgid "HTML email body..."
@@ -5196,7 +5196,7 @@ msgstr "Noch keine Exporte — die Tabelle füllt sich, sobald du welche ausfüh
 
 #: packages/core/admin-ui/src/components/addon-settings/ConditionalSettingsPanel.tsx:414
 msgid "No forms configured yet. Conditional Templates is inactive on every form. Add at least one form above to start."
-msgstr "Noch keine Formulare konfiguriert. Conditional Templates ist auf jedem Formular inaktiv. Füge oben mindestens ein Formular hinzu, um zu beginnen."
+msgstr "Noch keine Formulare konfiguriert. Bedingte Templates sind auf keinem Formular aktiv. Füge oben mindestens ein Formular hinzu, um zu beginnen."
 
 #: packages/core/admin-ui/src/components/addon-settings/ConditionalSettingsPanel.tsx:393
 #: packages/core/admin-ui/src/components/addon-settings/UniqueEmailSettingsPanel.tsx:573
@@ -5331,7 +5331,7 @@ msgstr "Nur angezeigt, wenn das Verhalten gesetzt ist auf"
 
 #: packages/core/admin-ui/src/components/addon-settings/UniqueEmailSettingsPanel.tsx:555
 msgid "Only the forms in this list run Unique Email. Each listed form checks duplicates within itself — they do not affect each other."
-msgstr "Nur die Formulare in dieser Liste führen Unique Email aus. Jedes gelistete Formular prüft Duplikate in sich selbst — sie beeinflussen sich gegenseitig nicht."
+msgstr "Nur die Formulare in dieser Liste nutzen die eindeutige E-Mail-Validierung. Jedes gelistete Formular prüft Duplikate in sich selbst — sie beeinflussen sich gegenseitig nicht."
 
 #: packages/core/admin-ui/src/pages/UserCreationPage.tsx:151
 msgid "Only the listed forms trigger user creation. Forms not in the list are completely unaffected. %s"
@@ -5519,7 +5519,7 @@ msgstr "Wähle, ob jede Bestätigung einen Benutzer erstellt, nur Bestätigungen
 
 #: packages/core/admin-ui/src/components/addon-settings/UniqueEmailSettingsPanel.tsx:381
 msgid "Pick whether Unique Email runs on every form, only the forms you select, or every form except the ones you exclude. The defaults below apply to every form that's in scope; the conditions list lets you override individual settings per form."
-msgstr "Wähle, ob Unique Email auf jedem Formular läuft, nur auf den ausgewählten Formularen oder auf jedem Formular außer den ausgeschlossenen. Die Standardwerte unten gelten für jedes Formular im Geltungsbereich; über die Bedingungsliste kannst du einzelne Einstellungen pro Formular überschreiben."
+msgstr "Wähle, ob die eindeutige E-Mail-Validierung auf jedem Formular läuft, nur auf den ausgewählten Formularen oder auf jedem Formular außer den ausgeschlossenen. Die Standardwerte unten gelten für jedes Formular im Geltungsbereich; über die Bedingungsliste kannst du einzelne Einstellungen pro Formular überschreiben."
 
 #: packages/core/admin-ui/src/components/addon-settings/ConsentExportSettingsPanel.tsx:59
 msgid "Pipe — |"
@@ -6255,27 +6255,27 @@ msgstr "Typ:"
 
 #: packages/core/admin-ui/src/components/addon-settings/UniqueEmailSettingsPanel.tsx:602
 msgid "Unique Email is active on every form with a per-form check. Use this list to override settings per form."
-msgstr "Unique Email ist auf jedem Formular mit einer formularspezifischen Prüfung aktiv. Verwende diese Liste, um Einstellungen pro Formular zu überschreiben."
+msgstr "Die eindeutige E-Mail-Validierung ist auf jedem Formular mit einer formularspezifischen Prüfung aktiv. Verwende diese Liste, um Einstellungen pro Formular zu überschreiben."
 
 #: packages/core/admin-ui/src/components/addon-settings/UniqueEmailSettingsPanel.tsx:604
 msgid "Unique Email is active on every form with a sitewide check (equivalent to the legacy Single Mail Registration). Use this list only if you need per-form overrides."
-msgstr "Unique Email ist auf jedem Formular mit einer websiteweiten Prüfung aktiv (entspricht der alten Single Mail Registration). Verwende diese Liste nur, wenn du formularspezifische Überschreibungen benötigst."
+msgstr "Die eindeutige E-Mail-Validierung ist auf jedem Formular mit einer websiteweiten Prüfung aktiv (entspricht der früheren Single-Mail-Registrierung). Verwende diese Liste nur, wenn du formularspezifische Überschreibungen benötigst."
 
 #: packages/core/admin-ui/src/components/addon-settings/UniqueEmailSettingsPanel.tsx:600
 msgid "Unique Email is active on every form with the defaults above."
-msgstr "Unique Email ist auf jedem Formular mit den Standardwerten oben aktiv."
+msgstr "Die eindeutige E-Mail-Validierung ist auf jedem Formular mit den Standardwerten oben aktiv."
 
 #: packages/core/admin-ui/src/components/addon-settings/UniqueEmailSettingsPanel.tsx:596
 msgid "Unique Email is currently inactive on every form — add at least one above."
-msgstr "Unique Email ist derzeit auf jedem Formular inaktiv — füge oben mindestens eines hinzu."
+msgstr "Die eindeutige E-Mail-Validierung ist derzeit auf jedem Formular inaktiv — füge oben mindestens eines hinzu."
 
 #: packages/core/admin-ui/src/components/addon-settings/UniqueEmailSettingsPanel.tsx:598
 msgid "Unique Email is currently inactive on every form. Even though the match scope is sitewide, mode=selected with an empty list excludes everything. Add at least two forms to make the sitewide pool meaningful."
-msgstr "Unique Email ist derzeit auf jedem Formular inaktiv. Auch wenn der Abgleichsbereich websiteweit ist, schließt mode=selected mit einer leeren Liste alles aus. Füge mindestens zwei Formulare hinzu, damit der websiteweite Pool sinnvoll ist."
+msgstr "Die eindeutige E-Mail-Validierung ist derzeit auf jedem Formular inaktiv. Auch wenn der Abgleichsbereich websiteweit ist, schließt mode=selected mit einer leeren Liste alles aus. Füge mindestens zwei Formulare hinzu, damit der websiteweite Pool sinnvoll ist."
 
 #: packages/core/admin-ui/src/components/addon-settings/UniqueEmailSettingsPanel.tsx:93
 msgid "Unique Email runs ONLY for forms in the conditions list. Forms not listed are unaffected."
-msgstr "Unique Email läuft NUR für Formulare in der Bedingungsliste. Nicht aufgeführte Formulare sind nicht betroffen."
+msgstr "Die eindeutige E-Mail-Validierung läuft NUR für Formulare in der Bedingungsliste. Nicht aufgeführte Formulare sind nicht betroffen."
 
 #: packages/core/admin-ui/src/components/addon-settings/UniqueEmailSettingsPanel.tsx:296
 msgid "Unique Email settings saved."
